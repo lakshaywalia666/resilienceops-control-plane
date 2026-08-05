@@ -1,0 +1,61 @@
+# Delivery roadmap
+
+## M0 — executable incident spine (complete)
+
+- Canonical event ingestion
+- Correlation into incidents
+- Deterministic, explainable root-cause ranking
+- Action allowlist and risk classification
+- Mandatory approval for mutating actions
+- Simulated GitOps proposal and immutable-style audit trail
+- Recovery verification
+
+Exit achieved: local/API tests pass and the K3s-deployed API demo produces a verified incident.
+
+## M1 — observable demo workload (current)
+
+- Payment API and PostgreSQL demo
+- OpenTelemetry traces and metrics
+- OTel Collector, Prometheus, Grafana, Loki, and Tempo in an on-demand profile
+- Real deployment and SLO events entering the M0 contract
+
+Current increment achieved: the payment workload emits standard OTLP traces and metrics through a private Collector and narrow canonical adapter. A controlled bad release creates three span events and two measured metric events, then completes the M0 remediation path.
+
+Exit achieved: a controlled bad release creates one evidence-linked incident and reaches verified remediation.
+
+## M2 — local GitOps and policy
+
+- K3s management cluster on the gateway
+- Argo CD, Helm, and a real Git repository workflow
+- OPA policy adapter and Kubernetes server-side dry run
+- Rollback PR followed by health/SLO verification
+
+Exit: no mutating action bypasses policy, approval, Git, or audit.
+
+## M3 — security identity path
+
+- SPIRE workload identity
+- Falco plus one focused eBPF sensor prototype
+- Image/SBOM/signature evidence
+- Isolated VajraRange scenario
+
+Exit: identity and runtime evidence change the root-cause ranking.
+
+## M4 — multi-cluster and digital twin
+
+- Second local logical cluster
+- Graph ingestion and temporal relationships
+- Blast-radius queries and prediction baseline
+- Short-lived AWS/GCP agents only after local success
+
+Exit: loss of one simulated cluster produces a correctly predicted and measured blast radius.
+
+## M5 — evaluated AI assistance
+
+- Runbook retrieval
+- LLM explanation behind the action gateway
+- Prompt-injection and poisoned-document tests
+- MLflow evaluation and deterministic fallback
+- Optional two-hour L4 experiment with a written benchmark
+
+Exit: the AI path is measurably better than the baseline and cannot execute tools directly.

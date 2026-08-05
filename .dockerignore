@@ -1,0 +1,17 @@
+.git
+.gitignore
+.env
+data
+docs
+tests
+scripts
+infrastructure
+portal
+ai
+agents
+digital-twin
+observability
+security
+range
+__pycache__
+*.pyc

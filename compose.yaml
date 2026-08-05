@@ -1,0 +1,18 @@
+services:
+  control-plane:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - vajramesh-data:/data
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 1.0
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+
+volumes:
+  vajramesh-data:

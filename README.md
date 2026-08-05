@@ -1,0 +1,96 @@
+# VajraMesh
+
+VajraMesh is a resource-aware prototype of an autonomous multi-cloud resilience, security, and AI control plane. It correlates operational and security evidence into incidents, ranks likely causes, and gates remediation through policy, human approval, GitOps, and recovery verification.
+
+This repository starts with the smallest complete path:
+
+```text
+telemetry -> incident -> root-cause ranking -> policy decision
+          -> human approval -> GitOps proposal -> verification
+```
+
+It deliberately does **not** deploy the full long-term stack on day one.
+
+## Run locally
+
+Requirements: Python 3.11+ only. No third-party packages are needed for M0.
+
+PowerShell:
+
+```powershell
+./scripts/vm.ps1 test
+./scripts/vm.ps1 demo
+./scripts/vm.ps1 serve
+```
+
+Linux/macOS/WSL:
+
+```bash
+./scripts/vm.sh test
+./scripts/vm.sh demo
+./scripts/vm.sh serve
+```
+
+Gateway access and preflight from the Dell:
+
+```powershell
+./scripts/gateway.ps1 Test
+./scripts/gateway.ps1 Preflight
+```
+
+The gateway is intentionally not bootstrapped automatically. Review the preflight first, then run the root bootstrap only through the documented approval step in [docs/runbooks/gateway-access.md](docs/runbooks/gateway-access.md).
+
+The API listens at `http://127.0.0.1:8080`. Useful endpoints:
+
+- `GET /health`
+- `GET /openapi.json`
+- `POST /api/v1/demo`
+- `POST /api/v1/events`
+- `GET /api/v1/incidents`
+- `GET /api/v1/incidents/{incident_id}`
+- `POST /api/v1/incidents/{incident_id}/remediations`
+- `POST /api/v1/remediations/{remediation_id}/approve`
+- `POST /api/v1/remediations/{remediation_id}/verify`
+
+Example:
+
+```powershell
+Invoke-RestMethod -Method Post http://127.0.0.1:8080/api/v1/demo
+Invoke-RestMethod http://127.0.0.1:8080/api/v1/incidents
+```
+
+## Repository map
+
+```text
+src/vajramesh/       dependency-free M0 control plane
+tests/               unit and vertical-path tests
+contracts/           canonical JSON contracts
+docs/architecture/   architecture decisions
+docs/plans/          phased roadmap and resource placement
+infrastructure/      future deployment adapters
+portal/              future developer portal
+ai/                  future model services
+agents/              future cluster and sensor agents
+range/               future isolated VajraRange laboratory
+```
+
+## Cost rule
+
+Default development cost is ₹0. AWS, GCP, Hostinger, and the L4 GPU are disabled until a named experiment has an owner, hard budget, timer, and cleanup command. See [docs/plans/resource-and-budget-plan.md](docs/plans/resource-and-budget-plan.md).
+
+## Current status
+
+M0 is a modular monolith using SQLite and deterministic evidence scoring. It is deployed on the gateway's single-node K3s cluster in the restricted `vajramesh-system` namespace with persistent storage, resource limits, and default-deny networking. The boundaries are intentional: PostgreSQL can replace SQLite, NATS can replace in-process ingestion, and trained/LLM models can replace deterministic ranking without changing the event or action contracts.
+
+Gateway operations:
+
+```powershell
+./scripts/gateway.ps1 VerifyK3s
+./scripts/cluster.ps1 Status
+./scripts/cluster.ps1 TestControlPlane
+./scripts/image.ps1 BuildAndLoadAdapter
+./scripts/image.ps1 BuildAndLoadPayment
+./scripts/cluster.ps1 DeployOtelPipeline
+./scripts/cluster.ps1 DeployPayment
+./scripts/cluster.ps1 TestPaymentIncident
+```

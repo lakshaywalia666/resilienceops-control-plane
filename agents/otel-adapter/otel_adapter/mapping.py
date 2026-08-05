@@ -8,6 +8,8 @@ from opentelemetry.proto.common.v1.common_pb2 import AnyValue, KeyValue
 from opentelemetry.proto.metrics.v1.metrics_pb2 import Metric, NumberDataPoint
 from opentelemetry.proto.trace.v1.trace_pb2 import Span
 
+from .slo import evaluate
+
 
 def any_value(value: AnyValue) -> Any:
     kind = value.WhichOneof("value")
@@ -91,7 +93,11 @@ def metric_value(metric: Metric, point: Any) -> dict[str, Any]:
 
 def metric_event(resource: dict[str, Any], metric: Metric, point: Any) -> dict[str, Any] | None:
     values = attributes(point.attributes)
-    event_type = values.get("vajramesh.event_type")
+    measurement = metric_value(metric, point)
+    evaluation = evaluate(metric.name, measurement, values)
+    event_type = values.get("vajramesh.event_type") or (
+        evaluation.event_type if evaluation else None
+    )
     if not event_type:
         return None
     correlation_key = str(values.get("vajramesh.correlation_key", ""))
@@ -106,7 +112,8 @@ def metric_event(resource: dict[str, Any], metric: Metric, point: Any) -> dict[s
         "correlation_key": correlation_key or result["event_id"],
         "metric_name": metric.name,
         "unit": metric.unit,
-        **metric_value(metric, point),
+        **measurement,
+        **(evaluation.evidence if evaluation else {}),
         **{key: value for key, value in values.items() if key.startswith("evidence.")},
     }
     return result

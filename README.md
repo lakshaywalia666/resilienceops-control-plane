@@ -92,5 +92,6 @@ Gateway operations:
 ./scripts/image.ps1 BuildAndLoadPayment
 ./scripts/cluster.ps1 DeployOtelPipeline
 ./scripts/cluster.ps1 DeployPayment
+./scripts/cluster.ps1 TestHealthySlo
 ./scripts/cluster.ps1 TestPaymentIncident
 ```

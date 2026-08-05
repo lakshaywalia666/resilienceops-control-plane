@@ -49,9 +49,8 @@ class MappingTest(unittest.TestCase):
         )
         point.attributes.extend(
             [
-                attribute("vajramesh.event_type", "slo.breached"),
+                attribute("vajramesh.slo.name", "checkout-latency"),
                 attribute("vajramesh.correlation_key", "ab" * 16),
-                attribute("evidence.threshold_ms", 250),
             ]
         )
         event = metric_event(self.resource, metric, point)
@@ -59,6 +58,41 @@ class MappingTest(unittest.TestCase):
         self.assertEqual("slo.breached", event["event_type"])
         self.assertEqual(360, event["attributes"]["max"])
         self.assertEqual(250, event["attributes"]["evidence.threshold_ms"])
+
+    def test_healthy_histogram_point_does_not_become_an_event(self) -> None:
+        metric = Metric(name="checkout.duration", unit="ms")
+        point = metric.histogram.data_points.add(
+            start_time_unix_nano=1_700_000_000_000_000_000,
+            time_unix_nano=1_700_000_001_000_000_000,
+            count=1,
+            sum=100,
+            min=100,
+            max=100,
+        )
+        point.attributes.extend([attribute("vajramesh.slo.name", "checkout-latency")])
+
+        self.assertIsNone(metric_event(self.resource, metric, point))
+
+    def test_error_counter_becomes_rate_event(self) -> None:
+        metric = Metric(name="checkout.errors", unit="{error}")
+        point = metric.sum.data_points.add(
+            start_time_unix_nano=1_700_000_000_000_000_000,
+            time_unix_nano=1_700_000_001_000_000_000,
+            as_int=1,
+        )
+        point.attributes.extend(
+            [
+                attribute("vajramesh.slo.name", "checkout-error-rate"),
+                attribute("vajramesh.slo.requests", 1),
+                attribute("vajramesh.correlation_key", "cd" * 16),
+            ]
+        )
+
+        event = metric_event(self.resource, metric, point)
+        assert event is not None
+        self.assertEqual("metric.error_rate_high", event["event_type"])
+        self.assertEqual(1.0, event["attributes"]["evidence.observed_error_rate"])
+        self.assertEqual(0.05, event["attributes"]["evidence.maximum_error_rate"])
 
 
 if __name__ == "__main__":

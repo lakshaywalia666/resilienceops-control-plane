@@ -12,15 +12,15 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 
 
-def incident_metric_attributes(
-    trace_id: str, event_type: str, **evidence: str | int | float
+def slo_metric_attributes(
+    trace_id: str, slo_name: str, **context: str | int | float
 ) -> dict[str, str | int | float]:
     result: dict[str, str | int | float] = {
-        "vajramesh.event_type": event_type,
         "vajramesh.correlation_key": trace_id,
         "vajramesh.service": "payment-service",
+        "vajramesh.slo.name": slo_name,
     }
-    result.update({f"evidence.{key}": value for key, value in evidence.items()})
+    result.update({f"vajramesh.slo.{key}": value for key, value in context.items()})
     return result
 
 
@@ -50,6 +50,6 @@ def configure_telemetry() -> tuple[trace.Tracer, metrics.Meter]:
     metrics.set_meter_provider(meter_provider)
 
     return (
-        trace.get_tracer("vajramesh.vajrarange.payment", "0.2.0"),
-        metrics.get_meter("vajramesh.vajrarange.payment", "0.2.0"),
+        trace.get_tracer("vajramesh.vajrarange.payment", "0.3.0"),
+        metrics.get_meter("vajramesh.vajrarange.payment", "0.3.0"),
     )

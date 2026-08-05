@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('Status', 'ApplyFoundation', 'DeployControlPlane', 'TestControlPlane', 'DeployOtelPipeline', 'DeployPayment', 'TestPaymentIncident')]
+    [ValidateSet('Status', 'ApplyFoundation', 'DeployControlPlane', 'TestControlPlane', 'DeployOtelPipeline', 'DeployPayment', 'TestHealthySlo', 'TestPaymentIncident')]
     [string]$Command = 'Status'
 )
 
@@ -83,6 +83,51 @@ switch ($Command) {
             & kubectl --kubeconfig $Kubeconfig -n vajrarange rollout status deployment/payment-service --timeout=180s
         }
     }
+    'TestHealthySlo' {
+        $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
+        $PaymentArguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajrarange', 'port-forward', 'service/payment-service', '18081:8081')
+        $ControlArguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajramesh-system', 'port-forward', 'service/vajramesh-control-plane', '18080:8080')
+        $PaymentForward = Start-Process -FilePath $Kubectl -ArgumentList $PaymentArguments -WindowStyle Hidden -PassThru
+        $ControlForward = Start-Process -FilePath $Kubectl -ArgumentList $ControlArguments -WindowStyle Hidden -PassThru
+        try {
+            $Ready = $false
+            foreach ($Attempt in 1..30) {
+                try {
+                    Invoke-RestMethod -Uri 'http://127.0.0.1:18081/health' -TimeoutSec 1 | Out-Null
+                    Invoke-RestMethod -Uri 'http://127.0.0.1:18080/health' -TimeoutSec 1 | Out-Null
+                    $Ready = $true
+                    break
+                } catch {
+                    Start-Sleep -Milliseconds 300
+                }
+            }
+            if (-not $Ready) {
+                throw 'Payment/control-plane port-forwards did not become ready.'
+            }
+            $Before = Invoke-RestMethod -Uri 'http://127.0.0.1:18080/api/v1/incidents' -TimeoutSec 2
+            $BeforeIds = @($Before.items | Select-Object -ExpandProperty incident_id)
+            $Checkout = Invoke-RestMethod -Uri 'http://127.0.0.1:18081/checkout?scenario=healthy' -TimeoutSec 5
+            Start-Sleep -Seconds 3
+            $After = Invoke-RestMethod -Uri 'http://127.0.0.1:18080/api/v1/incidents' -TimeoutSec 2
+            $NewIncidents = @($After.items | Where-Object { $BeforeIds -notcontains $_.incident_id })
+            if ($NewIncidents.Count -ne 0) {
+                throw "Healthy checkout unexpectedly created $($NewIncidents.Count) incident(s)."
+            }
+            [ordered]@{
+                checkoutStatus = $Checkout.status
+                trace = $Checkout.trace_id
+                newIncidentCount = $NewIncidents.Count
+                result = 'within_slo'
+            } | ConvertTo-Json
+        } finally {
+            foreach ($Forward in @($PaymentForward, $ControlForward)) {
+                if ($Forward -and -not $Forward.HasExited) {
+                    Stop-Process -Id $Forward.Id
+                    Wait-Process -Id $Forward.Id -ErrorAction SilentlyContinue
+                }
+            }
+        }
+    }
     'TestPaymentIncident' {
         $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
         $PaymentArguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajrarange', 'port-forward', 'service/payment-service', '18081:8081')
@@ -121,7 +166,7 @@ switch ($Command) {
                     $Latest = $NewIncidents[0]
                     $Candidate = Invoke-RestMethod -Uri ("http://127.0.0.1:18080/api/v1/incidents/" + $Latest.incident_id) -TimeoutSec 2
                     $CandidateSources = @($Candidate.events | Select-Object -ExpandProperty source -Unique)
-                    if (@($Candidate.events).Count -ge 5 -and $CandidateSources -contains 'opentelemetry-collector') {
+                    if (@($Candidate.events).Count -ge 4 -and $CandidateSources -contains 'opentelemetry-collector') {
                         $Incident = $Candidate
                         break
                     }
@@ -132,11 +177,18 @@ switch ($Command) {
                 throw 'Timed out waiting for Collector-backed trace and metric evidence.'
             }
             $Sources = @($Incident.events | Select-Object -ExpandProperty source -Unique)
+            $MetricEvents = @($Incident.events | Where-Object { $_.attributes.metric_name })
+            $MetricEventTypes = @($MetricEvents | Select-Object -ExpandProperty event_type -Unique)
             if ($Incident.hypotheses[0].candidate -ne 'payment-service') {
                 throw "Unexpected top cause: $($Incident.hypotheses[0].candidate)"
             }
             if ($Sources -notcontains 'opentelemetry-collector') {
                 throw 'Incident does not contain OpenTelemetry Collector evidence.'
+            }
+            foreach ($ExpectedType in @('slo.breached', 'metric.error_rate_high')) {
+                if ($MetricEventTypes -notcontains $ExpectedType) {
+                    throw "SLO evaluator did not produce $ExpectedType evidence."
+                }
             }
             $RemediationBody = [ordered]@{
                 agent = 'remediation-agent'
@@ -156,7 +208,8 @@ switch ($Command) {
                 incident = $Incident.incident_id
                 status = $Incident.status
                 eventCount = @($Incident.events).Count
-                metricEventCount = @($Incident.events | Where-Object { $_.attributes.metric_name }).Count
+                metricEventCount = $MetricEvents.Count
+                metricEventTypes = $MetricEventTypes
                 topCause = $Incident.hypotheses[0].candidate
                 topScore = $Incident.hypotheses[0].score
                 sources = $Sources

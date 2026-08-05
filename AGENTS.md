@@ -22,4 +22,4 @@ Build one secure, measurable vertical path at a time. Prefer a working small sys
 
 ## Current milestone
 
-M0 is implemented, tested, and deployed to the gateway K3s cluster. M1 has a live instrumented payment workload whose standard OTLP spans and metrics flow through a private OpenTelemetry Collector and adapter to drive the complete verified incident path. The current increment is to add a small SLO evaluator over this measured evidence. PostgreSQL, NATS, and the full observability profile remain on-demand adapters around the working core.
+M0 is implemented, tested, and deployed to the gateway K3s cluster. M1 has a live instrumented payment workload whose standard OTLP spans and raw metrics flow through a private OpenTelemetry Collector and adapter. A pure SLO evaluator suppresses healthy measurements and creates breach evidence that drives the complete verified incident path. The current increment is automated backup and restore verification for the control-plane SQLite volume. PostgreSQL, NATS, and the full observability profile remain on-demand adapters around the working core.

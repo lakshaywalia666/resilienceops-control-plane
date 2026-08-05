@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlparse
 from opentelemetry import trace
 from opentelemetry.trace import Status, StatusCode
 
-from .telemetry import configure_telemetry, incident_metric_attributes
+from .telemetry import configure_telemetry, slo_metric_attributes
 
 
 TRACER, METER = configure_telemetry()
@@ -59,7 +59,10 @@ class Handler(BaseHTTPRequestHandler):
             span.set_attribute("http.route", "/checkout")
             time.sleep(0.01)
             trace_id = f"{span.get_span_context().trace_id:032x}"
-            CHECKOUT_DURATION.record(round((time.monotonic() - started) * 1000, 3))
+            CHECKOUT_DURATION.record(
+                round((time.monotonic() - started) * 1000, 3),
+                slo_metric_attributes(trace_id, "checkout-latency"),
+            )
         self.send_json(HTTPStatus.OK, {"status": "approved", "trace_id": trace_id})
 
     def bad_release(self) -> None:
@@ -91,10 +94,8 @@ class Handler(BaseHTTPRequestHandler):
             with TRACER.start_as_current_span(
                 "checkout.slo",
                 attributes={
-                    "vajramesh.event_type": "slo.breached",
                     "vajramesh.service": "payment-service",
-                    "evidence.slo": "checkout-latency",
-                    "evidence.threshold_ms": 250,
+                    "vajramesh.slo.name": "checkout-latency",
                 },
             ) as slo_span:
                 slo_span.set_status(Status(StatusCode.ERROR, "checkout latency SLO breached"))
@@ -102,19 +103,16 @@ class Handler(BaseHTTPRequestHandler):
             duration_ms = round((time.monotonic() - started) * 1000, 3)
             CHECKOUT_DURATION.record(
                 duration_ms,
-                incident_metric_attributes(
+                slo_metric_attributes(
                     trace_id,
-                    "slo.breached",
-                    threshold_ms=250,
-                    observed_ms=duration_ms,
+                    "checkout-latency",
                 ),
             )
             CHECKOUT_ERRORS.add(
                 1,
-                incident_metric_attributes(
+                slo_metric_attributes(
                     trace_id,
-                    "metric.error_rate_high",
-                    errors=1,
+                    "checkout-error-rate",
                     requests=1,
                 ),
             )

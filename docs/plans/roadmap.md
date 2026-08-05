@@ -19,7 +19,7 @@ Exit achieved: local/API tests pass and the K3s-deployed API demo produces a ver
 - OTel Collector, Prometheus, Grafana, Loki, and Tempo in an on-demand profile
 - Real deployment and SLO events entering the M0 contract
 
-Current increment achieved: the payment workload emits standard OTLP traces and metrics through a private Collector and narrow canonical adapter. A controlled bad release creates three span events and two measured metric events, then completes the M0 remediation path.
+Current increment achieved: the payment workload emits standard OTLP traces and raw metrics through a private Collector and narrow canonical adapter. A pure evaluator suppresses healthy measurements and turns measured latency and error-rate violations into evidence. A controlled bad release creates two span events and two evaluated metric events, then completes the M0 remediation path.
 
 Exit achieved: a controlled bad release creates one evidence-linked incident and reaches verified remediation.
 

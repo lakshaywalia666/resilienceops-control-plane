@@ -24,15 +24,17 @@ Updated: 2026-08-05
 
 ## Live instrumented workload
 
-- `vajramesh/payment-service:0.2.0` in the isolated `vajrarange` namespace
+- `vajramesh/payment-service:0.3.1` in the isolated `vajrarange` namespace
 - OpenTelemetry Python SDK `1.44.0` with nested checkout, deployment, database, and SLO spans
 - Standard OTLP/HTTP exports traces and metrics to an OpenTelemetry Collector
-- Digest-pinned Collector `0.158.0` batches into `vajramesh/otel-adapter:0.1.1`
-- Controlled bad-release scenario produces three spans and two measured metric events on one trace
+- Digest-pinned Collector `0.158.0` batches into `vajramesh/otel-adapter:0.2.0`
+- A pure evaluator compares raw checkout measurements with fixed lab objectives
+- Healthy checkout verification produces zero incidents
+- Controlled bad-release verification produces two tagged span events and two evaluator-generated metric events on one trace
 - `payment-service` ranks above the downstream PostgreSQL symptom
 - Real evidence completes policy review, lab approval, GitOps proposal, and recovery verification
 - All services are private `ClusterIP`; the four application and telemetry pods use about 100 MiB combined
 
 ## Next milestone
 
-Add a small SLO evaluator over the measured latency and error signals. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until the working path demonstrates a concrete need for each component.
+Add automated backup and restore verification for the control-plane SQLite volume. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until the working path demonstrates a concrete need for each component.

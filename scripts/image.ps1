@@ -7,8 +7,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $Image = switch ($Command) {
-    'BuildAndLoadPayment' { 'vajramesh/payment-service:0.2.0' }
-    'BuildAndLoadAdapter' { 'vajramesh/otel-adapter:0.1.1' }
+    'BuildAndLoadPayment' { 'vajramesh/payment-service:0.3.1' }
+    'BuildAndLoadAdapter' { 'vajramesh/otel-adapter:0.2.0' }
     default { 'vajramesh/control-plane:0.1.2' }
 }
 $BuildContext = switch ($Command) {

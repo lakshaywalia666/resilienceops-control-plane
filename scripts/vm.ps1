@@ -9,9 +9,9 @@ $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $env:PYTHONPATH = Join-Path $ProjectRoot 'src'
 Set-Location $ProjectRoot
 
-$BundledPython = Join-Path $env:USERPROFILE '.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe'
-$PythonCommand = if (Test-Path -LiteralPath $BundledPython) {
-    $BundledPython
+$VirtualEnvPython = Join-Path $ProjectRoot '.venv\Scripts\python.exe'
+$PythonCommand = if (Test-Path -LiteralPath $VirtualEnvPython) {
+    $VirtualEnvPython
 } elseif (Get-Command python3 -ErrorAction SilentlyContinue) {
     (Get-Command python3).Source
 } elseif (Get-Command python -ErrorAction SilentlyContinue) {

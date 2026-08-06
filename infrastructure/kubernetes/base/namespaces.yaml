@@ -83,6 +83,48 @@ spec:
 apiVersion: v1
 kind: Namespace
 metadata:
+  name: vajraedge
+  labels:
+    app.kubernetes.io/part-of: vajramesh
+    app.kubernetes.io/component: logical-cluster
+    vajramesh.dev/logical-cluster: edge-lab
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.36
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: edge-budget
+  namespace: vajraedge
+spec:
+  hard:
+    requests.cpu: 100m
+    requests.memory: 128Mi
+    limits.cpu: 250m
+    limits.memory: 256Mi
+    pods: "4"
+    persistentvolumeclaims: "0"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: edge-defaults
+  namespace: vajraedge
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 10m
+        memory: 16Mi
+      default:
+        cpu: 50m
+        memory: 64Mi
+---
+apiVersion: v1
+kind: Namespace
+metadata:
   name: spire-server
   labels:
     app.kubernetes.io/part-of: vajramesh

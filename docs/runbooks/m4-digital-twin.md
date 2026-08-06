@@ -60,9 +60,33 @@ recovery must succeed before the command returns. If the command reports a
 critical restoration failure, stop further experiments and recover the
 payment deployment directly from its reviewed manifest.
 
+## Deploy and measure the second logical cluster
+
+The `vajraedge` namespace is a resource-capped logical failure domain on the
+same physical gateway. It does not provide hardware or site redundancy.
+
+```powershell
+./scripts/cluster.ps1 DeployEdgeCluster
+./scripts/cluster.ps1 TestMultiClusterExperiment
+```
+
+The deployment adds one digest-pinned heartbeat with no service-account token,
+no public ingress, a 5m CPU / 16 MiB request, and a default-deny network
+boundary. The experiment predicts from `cluster:edge-lab`, requires only the
+edge heartbeat service and `journey:edge-checkout` in the affected set, scales
+the heartbeat to zero, persists the comparison, and restores one ready replica
+before returning.
+
+Inspect the logical-cluster budget and recovery:
+
+```powershell
+kubectl --kubeconfig "$env:USERPROFILE\.vajramesh\kubeconfigs\gateway.yaml" `
+  -n vajraedge get resourcequota,limitrange,networkpolicy,deployment,pod,endpointslice
+```
+
 ## Verification boundary
 
 This result remains a deterministic baseline. Do not present it as learned
-causal inference. A second logical cluster should be added only after the
-single-cluster evaluation is repeatable and its persisted evidence restores
-correctly from backup.
+causal inference or physical failover. Move to a second machine or short-lived
+cloud agent only after both local experiments are repeatable and their
+persisted evidence restores correctly from backup.

@@ -44,7 +44,7 @@ Updated: 2026-08-06
 - Argo CD Core `v3.4.2`; API server, UI, and SSO intentionally omitted
 - Four healthy controller pods use about 65 MiB combined at idle
 - Repository-scoped read-only SSH deploy key; no personal access token
-- Five applications are `Synced / Healthy`; synchronization is manual and restricted to the six declared workload and sensor namespaces
+- Five applications are `Synced / Healthy`; synchronization is manual and restricted to the seven declared workload and sensor namespaces
 
 ## Live M3 identity and runtime evidence
 
@@ -56,7 +56,7 @@ Updated: 2026-08-06
 - Adapter verifies the immutable pod UID and derives identity from the Kubernetes service account before ingestion
 - Repeated Falco delivery is idempotent; a Kubernetes-verified identity contributes a bounded ranking bonus
 - Controlled decoy read created incident `inc_0831ca2e3a25` with `runtime-probe` ranked first at `0.99`
-- Measured node usage after deployment: about 207m CPU and 1.86 GiB memory total (2% CPU, 12% memory)
+- Measured node usage during the two-cluster verification: about 378m CPU and 1.92 GiB memory total (4% CPU, 12% memory)
 
 ## Live M3 supply-chain evidence
 
@@ -70,19 +70,23 @@ Updated: 2026-08-06
 - Signature, public key, SBOM structure/hash, package count, and live image ID all fail closed on mismatch
 - No registry, paid cloud service, Kubernetes permission, or continuously running scanner was added
 
-## Live M4 digital-twin foundation
+## Live M4 logical multi-cluster baseline
 
 - SQLite persists canonical topology nodes and deterministic edge identities in the existing control-plane volume
-- Seven live-lab nodes and seven time-stamped relationships model the gateway, first-party services, control-plane datastore, and checkout journey
+- Ten live-lab nodes and ten time-stamped relationships model two logical cluster identities, first-party services, the control-plane datastore, and two checkout journeys
 - Explicit impact direction separates topology meaning from failure propagation
 - Older observations cannot overwrite newer state; unknown edge endpoints roll back the complete observation
 - Cycle-safe breadth-first queries return deterministic shortest paths with a caller-bounded depth from 1 through 8
 - A two-hop gateway-loss query identified four affected services and the checkout journey
 - A bounded payment outage reached zero ready replicas and zero ready service endpoints, then restored the original ready replica through guaranteed cleanup
 - Evaluation `eval_044e63f318a9` recorded identical predicted and observed sets containing only the checkout journey, with accuracy, precision, recall, and F1 all equal to `1.0`
+- The quota-limited `vajraedge` namespace represents `edge-lab` on the same physical gateway; it is explicitly not hardware or site redundancy
+- Its digest-pinned heartbeat has no service-account token or public ingress, requests 5m CPU / 16 MiB, and measured about 1m CPU / 15 MiB
+- Evaluation `eval_731eab2f23f0` recorded identical predicted and observed edge-heartbeat and edge-checkout impact, with accuracy, precision, recall, and F1 all equal to `1.0`
+- The shared experiment helper also repeated the payment outage as `eval_dec4726c9210`, proving both workloads restore to one ready replica
 - A healthy checkout after recovery was approved within its SLO and created zero new incidents
-- The post-migration backup restored with exactly seven topology nodes, seven topology edges, and one immutable evaluation
-- No graph database, additional service, credential, permission, cloud resource, or GPU time was added
+- The post-experiment backup restored with exactly ten topology nodes, ten topology edges, and three immutable evaluations
+- No graph database, new credential, elevated permission, cloud resource, or GPU time was added
 
 ## Verified rollback drill
 
@@ -96,4 +100,4 @@ Updated: 2026-08-06
 
 ## Next milestone
 
-Add a second lightweight local logical cluster, observe it through the same validated contract, and repeat the prediction-versus-observation measurement. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, Tempo, cloud resources, and GPU time on demand until the working path demonstrates a concrete need.
+Begin M5 with local runbook retrieval, a deterministic answer-quality baseline, citation checks, and prompt-injection fixtures behind the existing non-executing action boundary. Keep language models, GPU time, cloud agents, PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until the baseline demonstrates a concrete need.

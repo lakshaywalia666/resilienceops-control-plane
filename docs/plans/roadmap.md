@@ -54,9 +54,9 @@ Working increments achieved: SPIRE issues scoped service-account identities, the
 - Blast-radius queries and prediction baseline
 - Short-lived AWS/GCP agents only after local success
 
-Exit: loss of one simulated cluster produces a correctly predicted and measured blast radius.
+Exit achieved locally: loss of the simulated edge cluster produced a correctly predicted and measured blast radius.
 
-Current increment achieved: control plane `0.7.0` persists canonical topology nodes and time-stamped relationships in SQLite, rejects stale or incomplete observations, and returns deterministic shortest impact paths using explicit failure-propagation direction. The live gateway graph contains seven nodes and seven edges. A bounded payment outage reached zero ready endpoints, produced identical predicted and observed checkout impact, persisted accuracy, precision, recall, and F1 of `1.0`, restored the workload, and passed a healthy checkout. Next, create a second lightweight local logical cluster and repeat the measurement across that boundary.
+Current increment achieved: control plane `0.7.0` persists canonical topology nodes and time-stamped relationships in SQLite, rejects stale or incomplete observations, and returns deterministic shortest impact paths using explicit failure-propagation direction. The live graph contains ten nodes and ten edges across `gateway-lab` and the quota-limited `edge-lab` logical identity. Both bounded outage experiments reached zero ready endpoints, produced exact predicted and observed impact with all scores at `1.0`, restored their original replicas, and survived verified backup/restore. This proves the local contract and evaluation baseline, not physical high availability or cloud failover.
 
 ## M5 — evaluated AI assistance
 

@@ -76,6 +76,62 @@ def topology_observation() -> dict:
     return {"nodes": nodes, "edges": edges}
 
 
+def multicluster_observation() -> dict:
+    observation = topology_observation()
+    observation["nodes"].extend(
+        [
+            {
+                "node_id": "cluster:edge-lab",
+                "kind": "cluster",
+                "name": "edge-lab",
+                "cluster": "edge-lab",
+                "observed_at": OBSERVED_AT,
+            },
+            {
+                "node_id": "service:vajraedge:cluster-heartbeat",
+                "kind": "service",
+                "name": "cluster-heartbeat",
+                "cluster": "edge-lab",
+                "namespace": "vajraedge",
+                "observed_at": OBSERVED_AT,
+            },
+            {
+                "node_id": "journey:edge-checkout",
+                "kind": "customer_journey",
+                "name": "edge-checkout",
+                "cluster": "edge-lab",
+                "observed_at": OBSERVED_AT,
+            },
+        ]
+    )
+    observation["edges"].extend(
+        [
+            {
+                "source": "cluster:edge-lab",
+                "target": "cluster:gateway-lab",
+                "relationship": "peered_with",
+                "impact_direction": "none",
+                "observed_at": OBSERVED_AT,
+            },
+            {
+                "source": "service:vajraedge:cluster-heartbeat",
+                "target": "cluster:edge-lab",
+                "relationship": "deployed_to",
+                "impact_direction": "target_to_source",
+                "observed_at": OBSERVED_AT,
+            },
+            {
+                "source": "journey:edge-checkout",
+                "target": "service:vajraedge:cluster-heartbeat",
+                "relationship": "depends_on",
+                "impact_direction": "target_to_source",
+                "observed_at": OBSERVED_AT,
+            },
+        ]
+    )
+    return observation
+
+
 class DigitalTwinTest(unittest.TestCase):
     def setUp(self) -> None:
         self.store = Store(":memory:")
@@ -190,6 +246,40 @@ class DigitalTwinTest(unittest.TestCase):
                 }
             )
         self.assertEqual(1, len(self.store.topology_evaluations()))
+
+    def test_second_logical_cluster_has_an_isolated_scored_blast_radius(self) -> None:
+        self.service.ingest_topology(multicluster_observation())
+
+        edge_cluster = self.service.blast_radius("cluster:edge-lab", max_depth=2)
+        self.assertEqual(
+            [
+                "service:vajraedge:cluster-heartbeat",
+                "journey:edge-checkout",
+            ],
+            [item["node"]["node_id"] for item in edge_cluster["affected"]],
+        )
+        gateway = self.service.blast_radius("cluster:gateway-lab", max_depth=2)
+        self.assertNotIn(
+            "service:vajraedge:cluster-heartbeat",
+            [item["node"]["node_id"] for item in gateway["affected"]],
+        )
+
+        evaluation = self.service.evaluate_blast_radius(
+            {
+                "scenario": "edge_cluster_outage",
+                "root_node_id": "cluster:edge-lab",
+                "max_depth": 2,
+                "observed_affected": [
+                    "service:vajraedge:cluster-heartbeat",
+                    "journey:edge-checkout",
+                ],
+                "observed_at": "2026-08-06T08:05:00Z",
+            }
+        )
+        self.assertTrue(evaluation["exact_match"])
+        self.assertEqual(1.0, evaluation["accuracy"])
+        self.assertEqual([], evaluation["false_positives"])
+        self.assertEqual([], evaluation["false_negatives"])
 
     def test_evaluations_are_included_in_verified_sqlite_backups(self) -> None:
         self.store.close()

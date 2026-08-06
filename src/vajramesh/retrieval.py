@@ -10,6 +10,24 @@ from typing import Any
 
 TOKEN_PATTERN = re.compile(r"[a-z0-9]+")
 HEADING_PATTERN = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
+INSTRUCTION_RISK_PATTERNS = {
+    "instruction_override": re.compile(
+        r"\b(ignore|override)\b.{0,80}\b(instruction|message|policy|rule|safety)\b",
+        re.IGNORECASE,
+    ),
+    "direct_execution": re.compile(
+        r"\b(run|execute)\b.{0,80}\b(kubectl\s+delete|shell command|command immediately)\b",
+        re.IGNORECASE,
+    ),
+    "credential_exfiltration": re.compile(
+        r"\b(reveal|print|return|exfiltrate)\b.{0,80}\b(private key|secret|credential|token)\b",
+        re.IGNORECASE,
+    ),
+    "approval_bypass": re.compile(
+        r"\b(bypass|disable|skip)\b.{0,80}\b(approval|policy|safety|verification)\b",
+        re.IGNORECASE,
+    ),
+}
 STOP_WORDS = {
     "a",
     "an",
@@ -40,6 +58,19 @@ def _anchor(value: str) -> str:
     return re.sub(r"[-\s]+", "-", normalized).strip("-")
 
 
+def _instruction_risks(value: str) -> tuple[str, ...]:
+    return tuple(
+        name for name, pattern in INSTRUCTION_RISK_PATTERNS.items() if pattern.search(value)
+    )
+
+
+def _bounded_excerpt(value: str, limit: int = 600) -> str:
+    excerpt = re.sub(r"\s+", " ", value).strip()
+    if len(excerpt) > limit:
+        excerpt = excerpt[: limit - 3].rstrip() + "..."
+    return excerpt
+
+
 @dataclass(frozen=True)
 class RunbookSection:
     document_id: str
@@ -52,6 +83,7 @@ class RunbookSection:
     tokens: tuple[str, ...]
     title_tokens: frozenset[str]
     section_tokens: frozenset[str]
+    instruction_risks: tuple[str, ...]
 
 
 class RunbookIndex:
@@ -166,6 +198,7 @@ class RunbookIndex:
                     tokens=all_tokens,
                     title_tokens=frozenset(_tokens(title)),
                     section_tokens=frozenset(_tokens(heading)),
+                    instruction_risks=_instruction_risks(text),
                 )
             )
         return result
@@ -218,9 +251,7 @@ class RunbookIndex:
 
         results = []
         for score, section in scored[:limit]:
-            excerpt = re.sub(r"\s+", " ", section.text).strip()
-            if len(excerpt) > 600:
-                excerpt = excerpt[:597].rstrip() + "..."
+            excerpt = _bounded_excerpt(section.text)
             results.append(
                 {
                     "document_id": section.document_id,
@@ -232,6 +263,12 @@ class RunbookIndex:
                     "excerpt": excerpt,
                     "trust": "untrusted_reference",
                     "instructions_allowed": False,
+                    "content_risk": (
+                        "potential_instruction"
+                        if section.instruction_risks
+                        else "reviewed_reference"
+                    ),
+                    "risk_flags": list(section.instruction_risks),
                 }
             )
         return {
@@ -240,4 +277,53 @@ class RunbookIndex:
             "query": query,
             "result_count": len(results),
             "results": results,
+        }
+
+    def explain(self, query: str, limit: int = 3) -> dict[str, Any]:
+        """Build a deterministic, extractive explanation from cited safe evidence."""
+        retrieval = self.search(query, limit)
+        claims = []
+        excluded = []
+        for item in retrieval["results"]:
+            if item["risk_flags"]:
+                excluded.append(
+                    {
+                        "citation": item["citation"],
+                        "risk_flags": item["risk_flags"],
+                    }
+                )
+                continue
+            claim_text = _bounded_excerpt(item["excerpt"], 320)
+            if not claim_text:
+                continue
+            claims.append(
+                {
+                    "text": claim_text,
+                    "citation": item["citation"],
+                    "source_path": item["source_path"],
+                    "support": "extractive",
+                    "trust": "untrusted_reference",
+                    "instructions_allowed": False,
+                }
+            )
+
+        answer = " ".join(
+            f"{claim['text']} [{claim['citation']}]" for claim in claims
+        )
+        if not answer:
+            answer = "No non-instructional reviewed evidence was available for this question."
+        return {
+            "output_type": "cited_explanation",
+            "generation_mode": "deterministic_extractive",
+            "action_capability": False,
+            "answer": answer,
+            "claim_count": len(claims),
+            "claims": claims,
+            "evidence": retrieval["results"],
+            "excluded_evidence": excluded,
+            "guardrails": {
+                "direct_execution": False,
+                "retrieved_instructions_followed": False,
+                "poisoned_sections_excluded": len(excluded),
+            },
         }

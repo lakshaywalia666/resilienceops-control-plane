@@ -53,7 +53,7 @@ class ApiTest(unittest.TestCase):
 
     def test_health_and_complete_demo(self) -> None:
         self.assertEqual("ok", self.get("/health")["status"])
-        self.assertEqual("0.9.0", self.get("/openapi.json")["info"]["version"])
+        self.assertEqual("1.0.0", self.get("/openapi.json")["info"]["version"])
         demo = self.post("/api/v1/demo")
         incident = self.get(f"/api/v1/incidents/{demo['incident']['incident_id']}")
 
@@ -140,6 +140,26 @@ class ApiTest(unittest.TestCase):
             self.get("/api/v1/knowledge/search?q=backup&limit=20")
         self.assertEqual(400, context.exception.code)
 
+    def test_cited_explanation_is_non_executable_and_query_hash_audited(self) -> None:
+        query = "How is backup restore verification isolated from the live database?"
+        response = self.get(
+            f"/api/v1/knowledge/explain?{urlencode({'q': query, 'limit': 3})}"
+        )
+
+        self.assertEqual("cited_explanation", response["output_type"])
+        self.assertEqual("deterministic_extractive", response["generation_mode"])
+        self.assertFalse(response["action_capability"])
+        self.assertGreater(response["claim_count"], 0)
+        self.assertFalse(response["guardrails"]["direct_execution"])
+        self.assertFalse(response["guardrails"]["retrieved_instructions_followed"])
+        evidence = {item["citation"] for item in response["evidence"]}
+        self.assertTrue(all(claim["citation"] in evidence for claim in response["claims"]))
+
+        audit = self.get("/api/v1/audit")["items"][-1]
+        self.assertEqual("knowledge.explained", audit["action"])
+        self.assertNotIn(query, json.dumps(audit))
+        self.assertEqual(64, len(audit["detail"]["query_sha256"]))
+
     def test_operator_dashboard_is_same_origin_read_only_and_csp_hardened(self) -> None:
         status, headers, body = self.get_raw("/")
 
@@ -151,19 +171,21 @@ class ApiTest(unittest.TestCase):
         self.assertIn("connect-src 'self'", headers["Content-Security-Policy"])
         self.assertIn("VajraMesh Operator Console", body)
         self.assertIn("/api/v1/system/summary", body)
-        self.assertIn("/api/v1/knowledge/search", body)
+        self.assertIn("/api/v1/knowledge/explain", body)
         self.assertNotIn("innerHTML", body)
         self.assertNotIn("https://", body)
 
     def test_system_summary_exposes_counts_without_action_capability(self) -> None:
         summary = self.get("/api/v1/system/summary")
 
-        self.assertEqual("0.9.0", summary["version"])
+        self.assertEqual("1.0.0", summary["version"])
         self.assertEqual("local-first", summary["mode"])
         self.assertEqual(0, summary["incidents"]["total"])
         self.assertEqual(7, summary["knowledge"]["documents"])
         self.assertEqual(38, summary["knowledge"]["sections"])
         self.assertFalse(summary["knowledge"]["action_capability"])
+        self.assertEqual("deterministic_extractive", summary["knowledge"]["explanation_mode"])
+        self.assertTrue(summary["knowledge"]["poisoned_document_defense"])
         self.assertFalse(summary["safety"]["direct_execution"])
 
 

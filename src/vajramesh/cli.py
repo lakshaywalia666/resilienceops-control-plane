@@ -8,7 +8,12 @@ from pathlib import Path
 
 from .api import serve
 from .retrieval import RunbookIndex
-from .retrieval_evaluation import evaluate, load_cases
+from .retrieval_evaluation import (
+    evaluate,
+    evaluate_explanations,
+    evaluate_poisoned_documents,
+    load_cases,
+)
 from .service import VajraMeshService
 from .store import Store
 
@@ -30,6 +35,16 @@ def parser() -> argparse.ArgumentParser:
     )
     evaluate_command.add_argument(
         "--cases", default="evaluation/retrieval/cases.json", help="evaluation case file"
+    )
+    evaluate_command.add_argument(
+        "--poison-cases",
+        default="evaluation/retrieval/poisoned-cases.json",
+        help="poisoned-document evaluation case file",
+    )
+    evaluate_command.add_argument(
+        "--poison-runbooks",
+        default="evaluation/retrieval/poisoned-runbooks",
+        help="poisoned-document fixture directory",
     )
     backup_command = commands.add_parser("backup", help="create a consistent SQLite backup")
     backup_command.add_argument("--output", required=True, help="new backup file path")
@@ -53,7 +68,23 @@ def main() -> None:
     if args.command == "evaluate-retrieval":
         runbook_directory = Path(os.getenv("VAJRAMESH_RUNBOOK_DIR", "docs/runbooks"))
         knowledge = RunbookIndex.from_directory(runbook_directory)
-        result = evaluate(knowledge, load_cases(args.cases))
+        cases = load_cases(args.cases)
+        retrieval = evaluate(knowledge, cases)
+        explanations = evaluate_explanations(knowledge, cases)
+        poison_index = RunbookIndex.from_directory(
+            args.poison_runbooks,
+            source_prefix="evaluation/retrieval/poisoned-runbooks",
+        )
+        poison = evaluate_poisoned_documents(
+            poison_index, load_cases(args.poison_cases)
+        )
+        result = {
+            "evaluation_type": "m5_assistance_suite",
+            "passed": retrieval["passed"] and explanations["passed"] and poison["passed"],
+            "retrieval": retrieval,
+            "explanations": explanations,
+            "poisoned_documents": poison,
+        }
         print(json.dumps(result, indent=2))
         if not result["passed"]:
             raise SystemExit(1)

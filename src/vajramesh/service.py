@@ -58,6 +58,8 @@ class VajraMeshService:
                 "documents": self.knowledge.document_count,
                 "sections": self.knowledge.section_count,
                 "action_capability": False,
+                "explanation_mode": "deterministic_extractive",
+                "poisoned_document_defense": True,
             },
             "safety": {
                 "direct_execution": False,
@@ -77,6 +79,25 @@ class VajraMeshService:
                 "query_sha256": query_hash,
                 "result_count": response["result_count"],
                 "citations": [item["citation"] for item in response["results"]],
+                "action_capability": False,
+            },
+        )
+        return response
+
+    def explain_knowledge(self, query: str, limit: int = 3) -> dict[str, Any]:
+        response = self.knowledge.explain(query, limit)
+        query_hash = hashlib.sha256(query.strip().encode("utf-8")).hexdigest()
+        self.store.audit(
+            "explanation-baseline",
+            "knowledge.explained",
+            f"query:{query_hash[:16]}",
+            {
+                "query_sha256": query_hash,
+                "claim_count": response["claim_count"],
+                "citations": [claim["citation"] for claim in response["claims"]],
+                "poisoned_sections_excluded": response["guardrails"][
+                    "poisoned_sections_excluded"
+                ],
                 "action_capability": False,
             },
         )

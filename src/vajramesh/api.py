@@ -14,7 +14,7 @@ from .service import VajraMeshService
 def openapi_document() -> dict[str, Any]:
     return {
         "openapi": "3.1.0",
-        "info": {"title": "VajraMesh API", "version": "0.9.0"},
+        "info": {"title": "VajraMesh API", "version": "1.0.0"},
         "paths": {
             "/": {"get": {"summary": "Read-only operator console"}},
             "/health": {"get": {"summary": "Health check"}},
@@ -45,6 +45,9 @@ def openapi_document() -> dict[str, Any]:
             "/api/v1/knowledge/search": {
                 "get": {"summary": "Retrieve cited, non-executable runbook evidence"}
             },
+            "/api/v1/knowledge/explain": {
+                "get": {"summary": "Build a deterministic explanation from cited evidence"}
+            },
             "/api/v1/demo": {"post": {"summary": "Run the complete local demonstration"}},
         },
     }
@@ -52,7 +55,7 @@ def openapi_document() -> dict[str, Any]:
 
 def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
-        server_version = "VajraMesh/0.9.0"
+        server_version = "VajraMesh/1.0.0"
 
         def log_message(self, format: str, *args: Any) -> None:
             request = urlsplit(self.path)
@@ -127,6 +130,18 @@ def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
                     self._send(
                         HTTPStatus.OK,
                         service.search_knowledge(search_value, int(limit_value)),
+                    )
+                except (ValueError, TypeError) as exc:
+                    self._send(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                return
+            if path == "/api/v1/knowledge/explain":
+                try:
+                    query = parse_qs(request.query, keep_blank_values=True)
+                    search_value = query.get("q", [""])[0]
+                    limit_value = query.get("limit", ["3"])[0]
+                    self._send(
+                        HTTPStatus.OK,
+                        service.explain_knowledge(search_value, int(limit_value)),
                     )
                 except (ValueError, TypeError) as exc:
                     self._send(HTTPStatus.BAD_REQUEST, {"error": str(exc)})

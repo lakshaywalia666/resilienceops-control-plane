@@ -232,15 +232,15 @@
     <section class="grid">
       <div class="column">
         <article class="panel">
-          <header class="panel-head"><div><h3>Reviewed runbook search</h3><span>Cited evidence only · no execution capability</span></div><span id="search-state">Ready</span></header>
+          <header class="panel-head"><div><h3>Cited operational explanation</h3><span>Deterministic extractive claims · no execution capability</span></div><span id="search-state">Ready</span></header>
           <div class="panel-body">
             <form class="search-form" id="search-form">
               <label for="query" style="position:absolute;left:-10000px">Runbook question</label>
               <input id="query" name="q" minlength="3" maxlength="500" value="How do I create and verify a control-plane backup?" required>
-              <button class="button" type="submit">Search</button>
+              <button class="button" type="submit">Explain</button>
             </form>
-            <ul class="boundary" aria-label="Retrieval safety boundary"><li class="tag">Read only</li><li class="tag">Stable citations</li><li class="tag">Untrusted reference</li><li class="tag">Query-hash audit</li></ul>
-            <div class="result-list" id="results"><p class="empty">Run a question to retrieve reviewed operational guidance.</p></div>
+            <ul class="boundary" aria-label="Retrieval safety boundary"><li class="tag">Read only</li><li class="tag">Cited claims</li><li class="tag">Poison filtered</li><li class="tag">Query-hash audit</li></ul>
+            <div class="result-list" id="results"><p class="empty">Ask a question to build a cited explanation from reviewed guidance.</p></div>
           </div>
         </article>
 
@@ -334,15 +334,16 @@
       replace(byId("audit"), items.length ? items : [element("li", "empty", "No audit records")]);
     };
     const renderResults = (response) => {
-      const nodes = response.results.map((result) => {
+      const nodes = response.claims.map((claim, index) => {
         const node = element("article", "result");
         const title = element("div", "result-title");
-        title.append(element("span", "", `${result.title} · ${result.section}`), element("span", "result-score", result.score.toFixed(3)));
-        node.append(title, element("p", "", result.excerpt), element("code", "citation", result.citation));
+        title.append(element("span", "", `Supported claim ${index + 1}`), element("span", "result-score", "extractive"));
+        node.append(title, element("p", "", claim.text), element("code", "citation", claim.citation));
         return node;
       });
-      replace(byId("results"), nodes.length ? nodes : [element("p", "empty", "No reviewed section matched this question")]);
-      text("search-state", `${response.result_count} cited result${response.result_count === 1 ? "" : "s"}`);
+      replace(byId("results"), nodes.length ? nodes : [element("p", "empty", response.answer)]);
+      const excluded = response.guardrails.poisoned_sections_excluded;
+      text("search-state", `${response.claim_count} cited claim${response.claim_count === 1 ? "" : "s"}${excluded ? ` · ${excluded} excluded` : ""}`);
     };
     const load = async () => {
       const status = byId("system-status");
@@ -378,7 +379,7 @@
       text("search-state", "Searching");
       try {
         const query = new URLSearchParams({ q: byId("query").value, limit: "3" });
-        renderResults(await api(`/api/v1/knowledge/search?${query}`));
+        renderResults(await api(`/api/v1/knowledge/explain?${query}`));
       } catch (error) {
         replace(byId("results"), [element("p", "empty error-text", error.message)]);
         text("search-state", "Failed");

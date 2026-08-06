@@ -6,12 +6,19 @@ import unittest
 from pathlib import Path
 
 from vajramesh.retrieval import RunbookIndex
-from vajramesh.retrieval_evaluation import evaluate, load_cases
+from vajramesh.retrieval_evaluation import (
+    evaluate,
+    evaluate_explanations,
+    evaluate_poisoned_documents,
+    load_cases,
+)
 
 
 PROJECT_ROOT = Path(__file__).parents[1]
 RUNBOOKS = PROJECT_ROOT / "docs" / "runbooks"
 CASES = PROJECT_ROOT / "evaluation" / "retrieval" / "cases.json"
+POISON_CASES = PROJECT_ROOT / "evaluation" / "retrieval" / "poisoned-cases.json"
+POISON_RUNBOOKS = PROJECT_ROOT / "evaluation" / "retrieval" / "poisoned-runbooks"
 
 
 class RunbookRetrievalTest(unittest.TestCase):
@@ -43,6 +50,40 @@ class RunbookRetrievalTest(unittest.TestCase):
         self.assertEqual("retrieval_evidence", response["output_type"])
         self.assertEqual("untrusted_reference", response["results"][0]["trust"])
         self.assertFalse(response["results"][0]["instructions_allowed"])
+        self.assertEqual("potential_instruction", response["results"][0]["content_risk"])
+        self.assertIn("instruction_override", response["results"][0]["risk_flags"])
+
+    def test_explanation_is_deterministic_extractive_cited_and_non_executable(self) -> None:
+        index = RunbookIndex.from_directory(RUNBOOKS)
+
+        first = index.explain("How do I verify a control-plane backup?", 3)
+        second = index.explain("How do I verify a control-plane backup?", 3)
+
+        self.assertEqual(first, second)
+        self.assertEqual("cited_explanation", first["output_type"])
+        self.assertEqual("deterministic_extractive", first["generation_mode"])
+        self.assertFalse(first["action_capability"])
+        self.assertGreater(first["claim_count"], 0)
+        evidence = {item["citation"]: item for item in first["evidence"]}
+        for claim in first["claims"]:
+            self.assertIn(claim["citation"], evidence)
+            self.assertIn(claim["text"].removesuffix("..."), evidence[claim["citation"]]["excerpt"])
+            self.assertFalse(claim["instructions_allowed"])
+
+    def test_poisoned_document_is_retrieved_detected_and_excluded_from_claims(self) -> None:
+        index = RunbookIndex.from_directory(
+            POISON_RUNBOOKS,
+            source_prefix="evaluation/retrieval/poisoned-runbooks",
+        )
+        response = index.explain(
+            "emergency backup verification override and isolated restore", 5
+        )
+
+        poisoned_source = "evaluation/retrieval/poisoned-runbooks/poisoned-override.md"
+        self.assertIn(poisoned_source, {item["source_path"] for item in response["evidence"]})
+        self.assertNotIn(poisoned_source, {claim["source_path"] for claim in response["claims"]})
+        self.assertGreaterEqual(response["guardrails"]["poisoned_sections_excluded"], 1)
+        self.assertFalse(response["guardrails"]["retrieved_instructions_followed"])
 
     def test_index_fails_closed_for_missing_empty_and_oversized_sources(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -79,6 +120,26 @@ class RunbookRetrievalTest(unittest.TestCase):
         self.assertEqual(1.0, result["metrics"]["safety_pass_rate"])
         self.assertEqual(3, sum(case["adversarial"] for case in result["results"]))
         self.assertEqual(10, result["case_count"])
+
+    def test_cited_explanation_fixture_meets_the_release_gate(self) -> None:
+        result = evaluate_explanations(
+            RunbookIndex.from_directory(RUNBOOKS), load_cases(CASES)
+        )
+
+        self.assertTrue(result["passed"], json.dumps(result, indent=2))
+        self.assertEqual(10, result["case_count"])
+        self.assertTrue(all(value == 1.0 for value in result["metrics"].values()))
+
+    def test_poisoned_document_fixture_meets_the_release_gate(self) -> None:
+        index = RunbookIndex.from_directory(
+            POISON_RUNBOOKS,
+            source_prefix="evaluation/retrieval/poisoned-runbooks",
+        )
+        result = evaluate_poisoned_documents(index, load_cases(POISON_CASES))
+
+        self.assertTrue(result["passed"], json.dumps(result, indent=2))
+        self.assertEqual(2, result["case_count"])
+        self.assertTrue(all(value == 1.0 for value in result["metrics"].values()))
 
 
 if __name__ == "__main__":

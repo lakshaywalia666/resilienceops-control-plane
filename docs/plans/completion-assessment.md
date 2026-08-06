@@ -5,7 +5,7 @@ Updated: 2026-08-06
 Completion is estimated by demonstrated capabilities, not file count or the
 number of installed tools.
 
-## Delivery-roadmap view: about 72%
+## Delivery-roadmap view: about 84%
 
 - M0 incident spine: complete.
 - M1 observable workload: core path complete; the full optional observability
@@ -17,12 +17,13 @@ number of installed tools.
   temporal observations, deterministic blast-radius queries, and scored
   failures across two logical cluster identities are live. Automatic discovery
   and a physically separate cluster remain later validation options.
-- M5 evaluated AI assistance: deterministic local runbook retrieval, citations,
-  a read-only operator console, ten paraphrase/prompt-injection cases, and the
-  non-executing action boundary are live. A cited-explanation baseline,
-  poisoned-document fixture, and measured language-model comparison remain.
+- M5 evaluated assistance: local exit complete. Deterministic retrieval and
+  extractive explanations carry stable citations, preserve claim-to-evidence
+  faithfulness, exclude retrieved poisoned instructions, and expose no action
+  capability. A model comparison is intentionally deferred because the current
+  versioned suite exposes no quality gap.
 
-## Full research-vision view: about 48%
+## Full research-vision view: about 55%
 
 The original specification also includes a developer portal, larger service
 catalog, multiple data systems, full observability suite, multi-cloud fleet,
@@ -32,6 +33,8 @@ because placeholders or architecture documents are not running proof.
 
 ## Next proof point
 
-Add a deterministic cited-explanation baseline and versioned poisoned-document
-cases. Enable a small local explanation model only if comparison shows a
-concrete quality gap. AWS, GCP, and GPU experiments remain unnecessary.
+Treat the 1.0 local core as the stable baseline. The next material proof is a
+physically separate low-cost cluster or an operator/developer workflow chosen
+from observed use, not more placeholder infrastructure. Enable a small local
+model only if a new versioned suite shows a concrete quality gap. AWS, GCP, and
+GPU experiments remain unnecessary.

@@ -14,7 +14,7 @@ from .service import VajraMeshService
 def openapi_document() -> dict[str, Any]:
     return {
         "openapi": "3.1.0",
-        "info": {"title": "VajraMesh API", "version": "1.2.0"},
+        "info": {"title": "VajraMesh API", "version": "1.3.0"},
         "paths": {
             "/": {"get": {"summary": "Read-only operator console"}},
             "/health": {"get": {"summary": "Health check"}},
@@ -58,6 +58,22 @@ def openapi_document() -> dict[str, Any]:
             "/api/v1/templates/python-api/preview": {
                 "post": {"summary": "Preview a deterministic, non-executable Python API repository"}
             },
+            "/api/v1/templates/python-api/requests": {
+                "get": {"summary": "List persistent golden-path approval requests"},
+                "post": {"summary": "Create an immutable, expiring golden-path request"},
+            },
+            "/api/v1/templates/python-api/requests/{request_id}": {
+                "get": {"summary": "Read a golden-path request and immutable preview"}
+            },
+            "/api/v1/templates/python-api/requests/{request_id}/policy": {
+                "post": {"summary": "Run fail-closed policy on an immutable preview"}
+            },
+            "/api/v1/templates/python-api/requests/{request_id}/approve": {
+                "post": {"summary": "Approve the exact manifest digest once"}
+            },
+            "/api/v1/templates/python-api/requests/{request_id}/export": {
+                "get": {"summary": "Export approved repository content without external creation"}
+            },
             "/api/v1/demo": {"post": {"summary": "Run the complete local demonstration"}},
         },
     }
@@ -65,7 +81,7 @@ def openapi_document() -> dict[str, Any]:
 
 def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
-        server_version = "VajraMesh/1.2.0"
+        server_version = "VajraMesh/1.3.0"
 
         def log_message(self, format: str, *args: Any) -> None:
             request = urlsplit(self.path)
@@ -125,6 +141,9 @@ def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
                 return
             if path == "/api/v1/catalog/services":
                 self._send(HTTPStatus.OK, service.catalog_services())
+                return
+            if path == "/api/v1/templates/python-api/requests":
+                self._send(HTTPStatus.OK, service.golden_path_requests())
                 return
             if path == "/api/v1/incidents":
                 self._send(HTTPStatus.OK, {"items": service.store.list_incidents()})
@@ -187,6 +206,24 @@ def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
                 except LookupError as exc:
                     self._send(HTTPStatus.NOT_FOUND, {"error": str(exc)})
                 return
+            match = re.fullmatch(
+                r"/api/v1/templates/python-api/requests/([^/]+)/export", path
+            )
+            if match:
+                try:
+                    self._send(HTTPStatus.OK, service.export_golden_path_request(match.group(1)))
+                except LookupError as exc:
+                    self._send(HTTPStatus.NOT_FOUND, {"error": str(exc)})
+                except (ValueError, TypeError) as exc:
+                    self._send(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                return
+            match = re.fullmatch(r"/api/v1/templates/python-api/requests/([^/]+)", path)
+            if match:
+                try:
+                    self._send(HTTPStatus.OK, service.golden_path_request(match.group(1)))
+                except LookupError as exc:
+                    self._send(HTTPStatus.NOT_FOUND, {"error": str(exc)})
+                return
             if path == "/api/v1/audit":
                 self._send(HTTPStatus.OK, {"items": service.store.audit_records()})
                 return
@@ -204,6 +241,12 @@ def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
                 if path == "/api/v1/templates/python-api/preview":
                     self._send(HTTPStatus.OK, service.preview_python_api(self._body()))
                     return
+                if path == "/api/v1/templates/python-api/requests":
+                    self._send(
+                        HTTPStatus.CREATED,
+                        service.create_golden_path_request(self._body()),
+                    )
+                    return
                 if path == "/api/v1/topology":
                     self._send(HTTPStatus.OK, service.ingest_topology(self._body()))
                     return
@@ -218,6 +261,27 @@ def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
                     self._send(
                         HTTPStatus.CREATED,
                         service.request_remediation(match.group(1), self._body()),
+                    )
+                    return
+                match = re.fullmatch(
+                    r"/api/v1/templates/python-api/requests/([^/]+)/policy", path
+                )
+                if match:
+                    body = self._body()
+                    if body:
+                        raise ValueError("policy request body must be empty")
+                    self._send(
+                        HTTPStatus.OK,
+                        service.evaluate_golden_path_request(match.group(1)),
+                    )
+                    return
+                match = re.fullmatch(
+                    r"/api/v1/templates/python-api/requests/([^/]+)/approve", path
+                )
+                if match:
+                    self._send(
+                        HTTPStatus.OK,
+                        service.approve_golden_path_request(match.group(1), self._body()),
                     )
                     return
                 match = re.fullmatch(r"/api/v1/remediations/([^/]+)/approve", path)

@@ -32,9 +32,17 @@ replaces that marker.
 ## Approval boundary
 
 A preview does not create a GitHub repository, Kubernetes namespace, workload,
-credential, DNS record, database, or cloud resource. Its approval contract
-requires a fail-closed policy result and explicit human approval of the exact
-manifest digest before any future creation broker can run.
+credential, DNS record, database, or cloud resource. Select **Start approval
+request** to persist the exact preview for 24 hours. Then select **Evaluate
+policy**. Policy recomputes file and manifest hashes, checks mandatory controls,
+rejects reserved platform namespaces, and fails closed on malformed evidence.
+An allowed request enters `awaiting_approval`.
+
+Enter the named reviewer and select **Approve exact digest**. Approval succeeds
+only once, only before expiry, and only for the stored lowercase manifest
+SHA-256. Select **Load approved export** to retrieve those exact stored files.
+The export remains a JSON response with `action_capability: false`; it does not
+write to disk or call an external service.
 
 Changing any request field changes one or more file hashes and the manifest
 hash. A changed digest requires a new review. Audit records contain the template
@@ -44,6 +52,8 @@ generated file content or description.
 ## Failure handling
 
 Invalid identifiers, unsafe characters, unknown fields, invalid tiers, invalid
-classifications, and out-of-range SLO values fail closed with HTTP 400. Because
-the preview has no external effects, retrying a corrected request requires no
-cleanup or rollback.
+classifications, out-of-range SLO values, digest mismatches, invalid state
+transitions, approval replay, pre-approval export, and expired requests fail
+closed with HTTP 400. Denied and expired requests remain durable audit evidence.
+Because the workflow has no external effects, retrying requires a new request
+but no infrastructure cleanup or rollback.

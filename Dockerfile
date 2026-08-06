@@ -3,7 +3,7 @@ FROM python:3.12-slim@sha256:646fb0bca3dd3ea1bcc6feb72c17ed16eed6e10cffc732fcc14
 ARG SOURCE_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/lakshaywalia666/VajraMesh" \
       org.opencontainers.image.revision="$SOURCE_REVISION" \
-      org.opencontainers.image.version="1.2.0"
+      org.opencontainers.image.version="1.3.0"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

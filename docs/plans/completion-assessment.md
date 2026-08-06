@@ -5,7 +5,7 @@ Updated: 2026-08-06
 Completion is estimated by demonstrated capabilities, not file count or the
 number of installed tools.
 
-## Delivery-roadmap view: about 91%
+## Delivery-roadmap view: about 95%
 
 - M0 incident spine: complete.
 - M1 observable workload: core path complete; the full optional observability
@@ -22,14 +22,16 @@ number of installed tools.
   faithfulness, exclude retrieved poisoned instructions, and expose no action
   capability. A model comparison is intentionally deferred because the current
   versioned suite exposes no quality gap.
-- M6 internal developer platform: two verticals are complete. Persistent
+- M6 internal developer platform: three verticals are complete. Persistent
   service registration and seven evidence-backed scorecard checks are available
   through the private API and portal. A deterministic Python API golden path
-  previews 14 hash-verifiable repository files with secure defaults and no
-  external effects. Policy and approval persistence, environment requests, and
-  temporary access workflows remain.
+  persists 14 hash-verifiable repository files with secure defaults, performs
+  fail-closed integrity and namespace policy, expires authority after 24 hours,
+  binds single-use named human approval to the exact digest, and returns only a
+  read-only approved export. Environment requests, temporary access workflows,
+  and an authenticated external creation broker remain.
 
-## Full research-vision view: about 63%
+## Full research-vision view: about 66%
 
 The original specification also includes a developer portal, larger service
 catalog, multiple data systems, full observability suite, multi-cloud fleet,
@@ -39,8 +41,8 @@ because placeholders or architecture documents are not running proof.
 
 ## Next proof point
 
-Persist policy evaluation and explicit human approval for the exact golden-path
-manifest digest, including expiry and invalidation rules. Keep external creation
-unimplemented until that state machine and its recovery behavior are tested.
-Enable a model only if a new versioned suite shows a quality gap; AWS, GCP, and
-GPU experiments remain unnecessary.
+Add environment and temporary-access request state machines without standing
+credentials. Keep external creation unimplemented until authenticated
+authorization, least-privilege credentials, cleanup, and independent recovery
+verification are tested. Enable a model only if a new versioned suite shows a
+quality gap; AWS, GCP, and GPU experiments remain unnecessary.

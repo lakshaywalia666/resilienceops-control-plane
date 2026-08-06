@@ -287,9 +287,20 @@
               <label>Tier<select name="tier"><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="4">Tier 4</option></select></label>
               <label>Data class<select name="data_classification"><option value="internal">Internal</option><option value="confidential" selected>Confidential</option><option value="restricted">Restricted</option><option value="public">Public</option></select></label>
               <label>SLO percent<input name="slo_target" type="number" min="90" max="100" step="0.01" value="99.9" required></label>
-              <button class="button wide" type="submit">Preview repository</button>
+              <button class="button" type="submit" value="preview">Preview repository</button>
+              <button class="button" type="submit" value="request">Start approval request</button>
             </form>
             <ul class="boundary" aria-label="Golden path safety boundary"><li class="tag">Deterministic</li><li class="tag">Hash verified</li><li class="tag">Policy required</li><li class="tag">Human approval required</li></ul>
+            <details id="template-review" hidden>
+              <summary>Review exact manifest</summary>
+              <div class="catalog-form">
+                <label class="wide">Named reviewer<input id="template-reviewer" minlength="2" maxlength="100" value="Lakshay Walia" required></label>
+                <button class="button" id="template-policy" type="button" disabled>Evaluate policy</button>
+                <button class="button" id="template-approve" type="button" disabled>Approve exact digest</button>
+                <button class="button wide" id="template-export" type="button" disabled>Load approved export</button>
+              </div>
+              <p class="empty catalog-state" id="template-review-state">Create a request to begin review.</p>
+            </details>
             <div class="result-list" id="template-files"><p class="empty">Preview the complete repository without creating external resources.</p></div>
           </div>
         </article>
@@ -440,6 +451,13 @@
       replace(byId("template-files"), nodes);
       text("template-state", `${preview.file_count} files · ${preview.manifest_sha256.slice(0, 12)}`);
     };
+    let goldenPathRequestId = null;
+    let goldenPathManifest = null;
+    const setGoldenPathButtons = (policy, approval, exportAllowed) => {
+      byId("template-policy").disabled = !policy;
+      byId("template-approve").disabled = !approval;
+      byId("template-export").disabled = !exportAllowed;
+    };
     const load = async () => {
       const status = byId("system-status");
       status.textContent = "Refreshing";
@@ -503,12 +521,65 @@
       const values = Object.fromEntries(new FormData(event.currentTarget).entries());
       values.tier = Number(values.tier);
       values.slo_target = Number(values.slo_target);
-      text("template-state", "Generating preview");
+      const action = event.submitter && event.submitter.value === "request" ? "request" : "preview";
+      text("template-state", action === "request" ? "Creating immutable request" : "Generating preview");
       try {
-        renderTemplate(await apiPost("/api/v1/templates/python-api/preview", values));
+        if (action === "preview") {
+          renderTemplate(await apiPost("/api/v1/templates/python-api/preview", values));
+          return;
+        }
+        const created = await apiPost("/api/v1/templates/python-api/requests", values);
+        goldenPathRequestId = created.request_id;
+        goldenPathManifest = created.manifest_sha256;
+        renderTemplate(created.preview);
+        byId("template-review").hidden = false;
+        byId("template-review").open = true;
+        text("template-review-state", `${created.request_id} | previewed | expires ${new Date(created.expires_at).toLocaleString()}`);
+        setGoldenPathButtons(true, false, false);
+        await load();
       } catch (error) {
         replace(byId("template-files"), [element("p", "empty error-text", error.message)]);
         text("template-state", "Failed");
+      }
+    });
+    byId("template-policy").addEventListener("click", async () => {
+      if (!goldenPathRequestId) return;
+      text("template-review-state", "Evaluating immutable preview");
+      try {
+        const reviewed = await apiPost(`/api/v1/templates/python-api/requests/${goldenPathRequestId}/policy`, {});
+        const decision = reviewed.policy_decision;
+        text("template-review-state", `${decision.verdict.replaceAll("_", " ")} | ${decision.risk} | ${decision.reasons.join("; ")}`);
+        setGoldenPathButtons(false, reviewed.status === "awaiting_approval", false);
+        await load();
+      } catch (error) {
+        text("template-review-state", error.message);
+      }
+    });
+    byId("template-approve").addEventListener("click", async () => {
+      if (!goldenPathRequestId || !goldenPathManifest) return;
+      text("template-review-state", "Recording digest-bound approval");
+      try {
+        const approved = await apiPost(`/api/v1/templates/python-api/requests/${goldenPathRequestId}/approve`, {
+          reviewer: byId("template-reviewer").value,
+          manifest_sha256: goldenPathManifest
+        });
+        text("template-review-state", `Approved by ${approved.approved_by} | exact digest ${approved.manifest_sha256.slice(0, 12)}`);
+        setGoldenPathButtons(false, false, true);
+        await load();
+      } catch (error) {
+        text("template-review-state", error.message);
+      }
+    });
+    byId("template-export").addEventListener("click", async () => {
+      if (!goldenPathRequestId) return;
+      text("template-review-state", "Loading approved repository export");
+      try {
+        const exported = await api(`/api/v1/templates/python-api/requests/${goldenPathRequestId}/export`);
+        renderTemplate(exported.preview);
+        text("template-review-state", `Approved export loaded | ${exported.manifest_sha256.slice(0, 12)} | no external resources created`);
+        await load();
+      } catch (error) {
+        text("template-review-state", error.message);
       }
     });
     byId("refresh").addEventListener("click", load);

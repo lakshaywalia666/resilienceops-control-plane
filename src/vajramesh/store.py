@@ -125,6 +125,25 @@ CREATE TABLE IF NOT EXISTS service_catalog (
     updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS service_catalog_owner ON service_catalog(owner);
+CREATE TABLE IF NOT EXISTS golden_path_requests (
+    request_id TEXT PRIMARY KEY,
+    service_id TEXT NOT NULL,
+    manifest_sha256 TEXT NOT NULL,
+    request TEXT NOT NULL,
+    preview TEXT NOT NULL,
+    status TEXT NOT NULL,
+    policy_decision TEXT,
+    approved_by TEXT,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    approved_at TEXT,
+    export_count INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS golden_path_requests_service
+ON golden_path_requests(service_id, created_at);
+CREATE INDEX IF NOT EXISTS golden_path_requests_status
+ON golden_path_requests(status, expires_at);
 """
 
 
@@ -586,6 +605,154 @@ class Store:
             ),
             "open_incidents": open_incidents,
         }
+
+    @staticmethod
+    def _decode_golden_path_request(row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
+        value = dict(row)
+        for key in ("request", "preview", "policy_decision"):
+            if isinstance(value.get(key), str):
+                value[key] = json.loads(value[key])
+        return value
+
+    @synchronized
+    def create_golden_path_request(
+        self, request: dict[str, Any], preview: dict[str, Any], expires_at: str
+    ) -> dict[str, Any]:
+        now = utc_now()
+        record = {
+            "request_id": new_id("gpr"),
+            "service_id": request["service_id"],
+            "manifest_sha256": preview["manifest_sha256"],
+            "request": json.dumps(request, sort_keys=True),
+            "preview": json.dumps(preview, sort_keys=True),
+            "status": "previewed",
+            "policy_decision": None,
+            "approved_by": None,
+            "expires_at": expires_at,
+            "created_at": now,
+            "updated_at": now,
+            "approved_at": None,
+            "export_count": 0,
+        }
+        with self.connection:
+            self.connection.execute(
+                """INSERT INTO golden_path_requests
+                   (request_id, service_id, manifest_sha256, request, preview, status,
+                    policy_decision, approved_by, expires_at, created_at, updated_at,
+                    approved_at, export_count)
+                   VALUES (:request_id, :service_id, :manifest_sha256, :request, :preview,
+                           :status, :policy_decision, :approved_by, :expires_at, :created_at,
+                           :updated_at, :approved_at, :export_count)""",
+                record,
+            )
+        self.audit(
+            "developer-portal",
+            "golden_path.requested",
+            record["request_id"],
+            {
+                "service_id": record["service_id"],
+                "manifest_sha256": record["manifest_sha256"],
+                "expires_at": expires_at,
+                "action_capability": False,
+            },
+        )
+        return self._decode_golden_path_request(record)
+
+    @synchronized
+    def golden_path_requests(self) -> list[dict[str, Any]]:
+        rows = self.connection.execute(
+            "SELECT * FROM golden_path_requests ORDER BY created_at DESC, request_id DESC"
+        ).fetchall()
+        return [self._decode_golden_path_request(row) for row in rows]
+
+    @synchronized
+    def golden_path_request(self, request_id: str) -> dict[str, Any] | None:
+        row = self.connection.execute(
+            "SELECT * FROM golden_path_requests WHERE request_id = ?", (request_id,)
+        ).fetchone()
+        return self._decode_golden_path_request(row) if row else None
+
+    @synchronized
+    def record_golden_path_policy(
+        self, request_id: str, decision: dict[str, Any]
+    ) -> dict[str, Any]:
+        status = "awaiting_approval" if decision["approval_required"] else "denied"
+        now = utc_now()
+        with self.connection:
+            cursor = self.connection.execute(
+                """UPDATE golden_path_requests
+                   SET status = ?, policy_decision = ?, updated_at = ?
+                   WHERE request_id = ? AND status = 'previewed' AND expires_at > ?""",
+                (status, json.dumps(decision, sort_keys=True), now, request_id, now),
+            )
+        if cursor.rowcount != 1:
+            raise ValueError("golden-path request is not in previewed state")
+        self.audit(
+            "platform-policy",
+            "golden_path.policy_evaluated",
+            request_id,
+            {"verdict": decision["verdict"], "risk": decision["risk"]},
+        )
+        return self.golden_path_request(request_id)  # type: ignore[return-value]
+
+    @synchronized
+    def approve_golden_path_request(
+        self, request_id: str, reviewer: str, manifest_sha256: str
+    ) -> dict[str, Any]:
+        now = utc_now()
+        with self.connection:
+            cursor = self.connection.execute(
+                """UPDATE golden_path_requests
+                   SET status = 'approved', approved_by = ?, approved_at = ?, updated_at = ?
+                   WHERE request_id = ? AND status = 'awaiting_approval'
+                         AND manifest_sha256 = ? AND expires_at > ?""",
+                (reviewer, now, now, request_id, manifest_sha256, now),
+            )
+        if cursor.rowcount != 1:
+            raise ValueError("request state or manifest digest does not permit approval")
+        self.audit(
+            reviewer,
+            "golden_path.approved",
+            request_id,
+            {"manifest_sha256": manifest_sha256},
+        )
+        return self.golden_path_request(request_id)  # type: ignore[return-value]
+
+    @synchronized
+    def expire_golden_path_request(self, request_id: str) -> dict[str, Any]:
+        now = utc_now()
+        with self.connection:
+            cursor = self.connection.execute(
+                """UPDATE golden_path_requests SET status = 'expired', updated_at = ?
+                   WHERE request_id = ? AND status IN ('previewed', 'awaiting_approval', 'approved')""",
+                (now, request_id),
+            )
+        if cursor.rowcount:
+            self.audit("system", "golden_path.expired", request_id, {})
+        value = self.golden_path_request(request_id)
+        if not value:
+            raise LookupError("golden-path request not found")
+        return value
+
+    @synchronized
+    def record_golden_path_export(self, request_id: str) -> dict[str, Any]:
+        now = utc_now()
+        with self.connection:
+            cursor = self.connection.execute(
+                """UPDATE golden_path_requests
+                   SET export_count = export_count + 1, updated_at = ?
+                   WHERE request_id = ? AND status = 'approved' AND expires_at > ?""",
+                (now, request_id, now),
+            )
+        if cursor.rowcount != 1:
+            raise ValueError("only an approved request can be exported")
+        self.audit(
+            "developer-portal",
+            "golden_path.exported",
+            request_id,
+            {"action_capability": False},
+        )
+        return self.golden_path_request(request_id)  # type: ignore[return-value]
 
     @synchronized
     def incident_for_event(self, event_id: str) -> dict[str, Any] | None:

@@ -2,17 +2,19 @@ from __future__ import annotations
 
 import hashlib
 from collections import Counter
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from . import __version__
 from .engine import IncidentEngine, RootCauseRanker
 from .golden_path import generate_python_api
+from .golden_path_policy import evaluate_golden_path
 from .models import (
     ActionRequest,
     BlastRadiusEvaluationRequest,
     Event,
     GoldenPathRequest,
+    OWNER_NAME,
     ServiceRegistration,
     TopologyEdge,
     TopologyNode,
@@ -41,6 +43,8 @@ class VajraMeshService:
         topology = self.store.topology()
         evaluations = self.store.topology_evaluations()
         catalog = self.catalog_services()["items"]
+        golden_path = self.golden_path_requests()["items"]
+        golden_statuses = Counter(item["status"] for item in golden_path)
         latest = evaluations[-1] if evaluations else None
         return {
             "service": "vajramesh",
@@ -71,6 +75,14 @@ class VajraMeshService:
                     item["scorecard"]["status"] in {"gold", "silver"}
                     for item in catalog
                 ),
+                "action_capability": False,
+            },
+            "golden_path": {
+                "requests": len(golden_path),
+                "awaiting_approval": golden_statuses["awaiting_approval"],
+                "approved": golden_statuses["approved"],
+                "expired": golden_statuses["expired"],
+                "external_creation_implemented": False,
                 "action_capability": False,
             },
             "safety": {
@@ -113,6 +125,105 @@ class VajraMeshService:
             },
         )
         return preview
+
+    @staticmethod
+    def _golden_path_summary(value: dict[str, Any]) -> dict[str, Any]:
+        return {key: value[key] for key in (
+            "request_id",
+            "service_id",
+            "manifest_sha256",
+            "status",
+            "policy_decision",
+            "approved_by",
+            "expires_at",
+            "created_at",
+            "updated_at",
+            "approved_at",
+            "export_count",
+        )}
+
+    def create_golden_path_request(self, payload: dict[str, Any]) -> dict[str, Any]:
+        request = GoldenPathRequest.from_dict(payload)
+        preview = generate_python_api(request)
+        expires_at = (
+            datetime.now(UTC) + timedelta(hours=24)
+        ).isoformat().replace("+00:00", "Z")
+        return self.store.create_golden_path_request(
+            request.to_dict(), preview, expires_at
+        )
+
+    def _golden_path_request(self, request_id: str) -> dict[str, Any]:
+        value = self.store.golden_path_request(request_id)
+        if not value:
+            raise LookupError("golden-path request not found")
+        expires_at = datetime.fromisoformat(value["expires_at"].replace("Z", "+00:00"))
+        if value["status"] not in {"denied", "expired"} and expires_at <= datetime.now(UTC):
+            value = self.store.expire_golden_path_request(request_id)
+        return value
+
+    def golden_path_requests(self) -> dict[str, Any]:
+        items = [self._golden_path_summary(self._golden_path_request(item["request_id"]))
+                 for item in self.store.golden_path_requests()]
+        return {"items": items, "count": len(items), "action_capability": False}
+
+    def golden_path_request(self, request_id: str) -> dict[str, Any]:
+        return self._golden_path_request(request_id)
+
+    def evaluate_golden_path_request(self, request_id: str) -> dict[str, Any]:
+        value = self._golden_path_request(request_id)
+        if value["status"] == "expired":
+            raise ValueError("golden-path request has expired")
+        if value["status"] != "previewed":
+            raise ValueError(f"cannot evaluate request in {value['status']} state")
+        decision = evaluate_golden_path(value["preview"])
+        return self.store.record_golden_path_policy(request_id, decision.to_dict())
+
+    def approve_golden_path_request(
+        self, request_id: str, payload: dict[str, Any]
+    ) -> dict[str, Any]:
+        allowed = {"reviewer", "manifest_sha256"}
+        unknown = set(payload) - allowed
+        if unknown:
+            raise ValueError(f"unknown approval fields: {', '.join(sorted(unknown))}")
+        reviewer = payload.get("reviewer")
+        manifest_sha256 = payload.get("manifest_sha256")
+        if not isinstance(reviewer, str) or not OWNER_NAME.fullmatch(reviewer):
+            raise ValueError("reviewer must contain between 2 and 100 safe characters")
+        if (
+            not isinstance(manifest_sha256, str)
+            or len(manifest_sha256) != 64
+            or any(character not in "0123456789abcdef" for character in manifest_sha256)
+        ):
+            raise ValueError("manifest_sha256 must be a lowercase SHA-256 digest")
+        value = self._golden_path_request(request_id)
+        if value["status"] == "expired":
+            raise ValueError("golden-path request has expired")
+        if value["status"] != "awaiting_approval":
+            raise ValueError(f"cannot approve request in {value['status']} state")
+        if manifest_sha256 != value["manifest_sha256"]:
+            raise ValueError("approval digest does not match the immutable preview")
+        return self.store.approve_golden_path_request(
+            request_id, reviewer, manifest_sha256
+        )
+
+    def export_golden_path_request(self, request_id: str) -> dict[str, Any]:
+        value = self._golden_path_request(request_id)
+        if value["status"] == "expired":
+            raise ValueError("golden-path request has expired")
+        if value["status"] != "approved":
+            raise ValueError("only an approved request can be exported")
+        value = self.store.record_golden_path_export(request_id)
+        return {
+            "request_id": request_id,
+            "approved_by": value["approved_by"],
+            "approved_at": value["approved_at"],
+            "expires_at": value["expires_at"],
+            "manifest_sha256": value["manifest_sha256"],
+            "preview": value["preview"],
+            "output_type": "approved_repository_export",
+            "external_creation_implemented": False,
+            "action_capability": False,
+        }
 
     def register_catalog_service(self, payload: dict[str, Any]) -> dict[str, Any]:
         registration = ServiceRegistration.from_dict(payload)

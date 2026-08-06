@@ -15,7 +15,7 @@ Updated: 2026-08-06
 
 ## Live application
 
-- `vajramesh/control-plane:1.2.0`
+- `vajramesh/control-plane:1.3.0`
 - One restricted, non-root replica
 - Remediation policy evaluated by digest-pinned OPA `1.17.0`; adapter errors deny requests
 - 100m CPU / 128 MiB request; 500m CPU / 256 MiB limit
@@ -63,9 +63,9 @@ Updated: 2026-08-06
 - All four first-party images carry OCI source, version, and full Git revision labels
 - Syft `1.50.0` generated SPDX JSON SBOMs with 127 payment, 104 control-plane, 106 OpenTelemetry-adapter, and 104 Falco-adapter packages
 - Cosign `3.1.3` signed separate offline evidence envelopes with an encrypted lab key stored outside the repository
-- Payment evidence binds commit `b06dfd67753ba206ecebd8a1ed90cecdf42c7d46`; current control-plane evidence binds commit `38280c7d113f2f15592cde8c35faff5cb25aa84a`; both adapter sets bind commit `79e5da92c6cc569e946eae633a870e1a263f92ff`
+- Payment evidence binds commit `b06dfd67753ba206ecebd8a1ed90cecdf42c7d46`; current control-plane evidence binds commit `c35dc654e18cff5c3d7b488827b6902c25631624`; both adapter sets bind commit `79e5da92c6cc569e946eae633a870e1a263f92ff`
 - Each envelope binds the Docker image identifier, live K3s image ID, SBOM SHA-256, package count, and canonical public-key SHA-256
-- Control-plane `1.2.0` verification produced `evt_supply_8e247e9979e8b0dba6b2` and incident `inc_a16fd60f25bb`; payment evidence remains `evt_supply_b6f0320d4834bd7d1023`
+- Control-plane `1.3.0` verification produced `evt_supply_b345f5df3c667f3737bc` and incident `inc_cf0703dc830e`; payment evidence remains `evt_supply_b6f0320d4834bd7d1023`
 - OpenTelemetry-adapter verification produced `evt_supply_1d2673956440eecf06bb` and incident `inc_e75967cd9123`; Falco-adapter verification produced `evt_supply_cb3e5a6291c2d51eea7c` and incident `inc_7729054f0e43`
 - Signature, public key, SBOM structure/hash, package count, and live image ID all fail closed on mismatch
 - No registry, paid cloud service, Kubernetes permission, or continuously running scanner was added
@@ -131,18 +131,21 @@ Updated: 2026-08-06
 
 ## Live M6 Python API golden path
 
-- The private portal and `POST /api/v1/templates/python-api/preview` generate a deterministic, non-executable repository preview from seven bounded fields
-- The live `orders-api` request produced 14 sorted files with per-file UTF-8 byte lengths and SHA-256 values plus canonical manifest `9834e82b043b42bff66a22bb77c22493640dff5093dc981f99c9f1b320a987f4`
+- The private portal and API generate a deterministic repository from seven bounded fields, persist its exact files and canonical digest, and expire each request after 24 hours
+- Live request `gpr_bbef2459c1b3` produced 14 sorted files with per-file UTF-8 byte lengths and SHA-256 values plus canonical manifest `9834e82b043b42bff66a22bb77c22493640dff5093dc981f99c9f1b320a987f4`
 - The preview includes a dependency-free Python API, executable unit tests, trace-correlated structured request telemetry, pinned base image, CI, security guidance, Kubernetes probes, resource limits, non-root and read-only execution, dropped capabilities, bounded network policy, private service, and catalog metadata
 - The generated repository's own two-test suite passed after materialization in an isolated temporary directory
-- The response declares `action_capability: false`; policy evaluation and authenticated human approval are required, while repository and environment creation have no endpoint
-- One `golden_path.previewed` audit record stores only template identity, manifest digest, file count, namespace, and service ID
+- Fail-closed policy recomputes every file digest, byte count, safe path, canonical manifest, template identity, required control, and signed-image placeholder before approval is possible
+- The live request moved from `previewed` through `awaiting_approval` to `approved`; `Lakshay Walia` approved the exact digest, replay returned HTTP 400, and a separate `kube-system` request was denied
+- Approved export returned the stored 14 files with `action_capability: false` and `external_creation_implemented: false`; no filesystem, GitHub, Kubernetes, DNS, database, credential, or cloud mutation endpoint exists
+- Audit records contain `golden_path.requested`, `golden_path.policy_evaluated`, `golden_path.approved`, and `golden_path.exported` for the approved request without storing secrets
 - The expanded 11-case retrieval and explanation suites score recall, mean reciprocal rank, citation coverage, source coverage, extractive faithfulness, and safety at `1.0`; both poisoned-document cases remain fully detected and excluded
-- Signed `1.2.0` evidence binds source commit `38280c7d113f2f15592cde8c35faff5cb25aa84a`, image ID `sha256:7c7c53ea454070f27469adb87646e6e22b96def5af626d6a9b8ee86602e6a414`, image build digest `sha256:2bf3ac54951e3d39d6df67669a2fd06c20738f3b3f483333a95ac097ccebde85`, and a 104-package SPDX SBOM
-- The post-release backup restored equivalently with two catalog records, 144 events, 39 incidents, 142 audit records, 10 topology nodes, 10 edges, and three evaluations
-- All 19 active pods were ready with zero restarts; control-plane usage measured about 1m CPU / 22 MiB
+- Signed `1.3.0` evidence binds source commit `c35dc654e18cff5c3d7b488827b6902c25631624`, image ID `sha256:600de76abc84e1b751ed5a8c5b427437cd41932416bbbfdcb0b6f95e5ac62264`, image build digest `sha256:b12f2a9c3378792dc56929cd843df925d4d216f57b5ab37059822884b1c4a350`, and a 104-package SPDX SBOM
+- The post-release backup restored equivalently with two golden-path requests, two catalog records, 150 events, 41 incidents, 153 audit records, 10 topology nodes, 10 edges, and three evaluations
+- The incident/remediation regression completed as verified and a healthy checkout created zero incidents
+- All 19 active pods were ready with zero restarts; control-plane usage measured about 3m CPU / 21 MiB
 - No repository, namespace, workload, credential, cloud resource, paid service, or GPU time was created
 
 ## Next milestone
 
-Persist fail-closed policy evaluation and authenticated human approval for the exact golden-path manifest digest, including expiry and invalidation rules. Keep the external creation broker absent until those transitions and recovery behavior are tested. Keep GPU time, cloud agents, PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until a benchmark demonstrates a concrete need.
+Add policy-gated environment requests and temporary privileged-access requests without standing credentials. Keep the external creation broker absent until authenticated authorization, least-privilege credentials, expiry, cleanup, and independent recovery behavior are tested. Keep GPU time, cloud agents, PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until a benchmark demonstrates a concrete need.

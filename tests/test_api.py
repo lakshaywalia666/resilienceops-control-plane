@@ -53,7 +53,7 @@ class ApiTest(unittest.TestCase):
 
     def test_health_and_complete_demo(self) -> None:
         self.assertEqual("ok", self.get("/health")["status"])
-        self.assertEqual("1.2.0", self.get("/openapi.json")["info"]["version"])
+        self.assertEqual("1.3.0", self.get("/openapi.json")["info"]["version"])
         demo = self.post("/api/v1/demo")
         incident = self.get(f"/api/v1/incidents/{demo['incident']['incident_id']}")
 
@@ -209,6 +209,39 @@ class ApiTest(unittest.TestCase):
             "golden_path.previewed", self.get("/api/v1/audit")["items"][-1]["action"]
         )
 
+    def test_python_api_request_policy_approval_and_export_api(self) -> None:
+        payload = {
+            "service_id": "orders-api",
+            "owner": "Commerce Platform",
+            "description": "Processes validated customer order requests.",
+            "namespace": "commerce",
+            "tier": 1,
+            "data_classification": "confidential",
+            "slo_target": 99.9,
+        }
+        created = self.post("/api/v1/templates/python-api/requests", payload)
+        request_id = created["request_id"]
+
+        self.assertEqual("previewed", created["status"])
+        self.assertEqual(1, self.get("/api/v1/templates/python-api/requests")["count"])
+        with self.assertRaises(HTTPError) as context:
+            self.get(f"/api/v1/templates/python-api/requests/{request_id}/export")
+        self.assertEqual(400, context.exception.code)
+        reviewed = self.post(f"/api/v1/templates/python-api/requests/{request_id}/policy")
+        approved = self.post(
+            f"/api/v1/templates/python-api/requests/{request_id}/approve",
+            {
+                "reviewer": "Lakshay Walia",
+                "manifest_sha256": reviewed["manifest_sha256"],
+            },
+        )
+        exported = self.get(f"/api/v1/templates/python-api/requests/{request_id}/export")
+
+        self.assertEqual("approved", approved["status"])
+        self.assertEqual(created["preview"], exported["preview"])
+        self.assertFalse(exported["action_capability"])
+        self.assertEqual(1, self.get(f"/api/v1/templates/python-api/requests/{request_id}")["export_count"])
+
     def test_operator_dashboard_is_same_origin_read_only_and_csp_hardened(self) -> None:
         status, headers, body = self.get_raw("/")
 
@@ -229,7 +262,7 @@ class ApiTest(unittest.TestCase):
     def test_system_summary_exposes_counts_without_action_capability(self) -> None:
         summary = self.get("/api/v1/system/summary")
 
-        self.assertEqual("1.2.0", summary["version"])
+        self.assertEqual("1.3.0", summary["version"])
         self.assertEqual("local-first", summary["mode"])
         self.assertEqual(0, summary["incidents"]["total"])
         self.assertEqual(9, summary["knowledge"]["documents"])

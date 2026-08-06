@@ -10,11 +10,12 @@ Updated: 2026-08-06
 - Secrets encryption enabled; embedded SQLite and Flannel
 - Traefik and ServiceLB intentionally disabled
 - CoreDNS, local-path provisioner, and metrics-server healthy
-- Namespaces `vajramesh-system`, `observability`, and `vajrarange` quota-limited and default-deny
+- Application namespaces `vajramesh-system`, `observability`, and `vajrarange` quota-limited and default-deny
+- Dedicated quota-limited `spire-server`, `spire-system`, and `falco` namespaces; host sensors isolated from application policy
 
 ## Live application
 
-- `vajramesh/control-plane:0.3.1`
+- `vajramesh/control-plane:0.4.0`
 - One restricted, non-root replica
 - Remediation policy evaluated by digest-pinned OPA `1.17.0`; adapter errors deny requests
 - 100m CPU / 128 MiB request; 500m CPU / 256 MiB limit
@@ -27,7 +28,7 @@ Updated: 2026-08-06
 
 ## Live instrumented workload
 
-- `vajramesh/payment-service:0.3.1` in the isolated `vajrarange` namespace
+- `vajramesh/payment-service:0.4.0` in the isolated `vajrarange` namespace
 - OpenTelemetry Python SDK `1.44.0` with nested checkout, deployment, database, and SLO spans
 - Standard OTLP/HTTP exports traces and metrics to an OpenTelemetry Collector
 - Digest-pinned Collector `0.158.0` batches into `vajramesh/otel-adapter:0.2.0`
@@ -45,6 +46,18 @@ Updated: 2026-08-06
 - Repository-scoped read-only SSH deploy key; no personal access token
 - Application synchronization is manual and restricted to `vajramesh-system`
 
+## Live M3 identity and runtime evidence
+
+- Hardened SPIRE chart `0.30.0` and CRD chart `0.6.0`; rendered runtime images are digest-pinned
+- SPIRE server `1.15.2`, one agent, and the SPIFFE CSI driver issue identities only in explicitly labeled namespaces
+- Payment `/identity` verifies `spiffe://vajramesh.local/ns/vajrarange/sa/payment-service` and exposes no credential material
+- Falco `0.44.1` uses the modern eBPF driver with bounded capabilities and one custom decoy-file rule
+- `vajramesh/falco-adapter:0.1.0` has read-only `get pod` permission in `vajrarange`
+- Adapter verifies the immutable pod UID and derives identity from the Kubernetes service account before ingestion
+- Repeated Falco delivery is idempotent; a Kubernetes-verified identity contributes a bounded ranking bonus
+- Controlled decoy read created incident `inc_0831ca2e3a25` with `runtime-probe` ranked first at `0.99`
+- Measured node usage after deployment: about 239m CPU and 1.85 GiB memory total (2% CPU, 12% memory)
+
 ## Verified rollback drill
 
 - A reviewed drill PR declared unavailable image tag `0.3.1-drill`
@@ -57,4 +70,4 @@ Updated: 2026-08-06
 
 ## Next milestone
 
-M2 is complete. Start M3 with workload identity and one focused runtime-security evidence path in the isolated VajraRange lab. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until the working path demonstrates a concrete need for each component.
+The first M3 identity/runtime slice is complete. Add image, SBOM, and signature evidence without broadening the sensor privileges or enabling paid cloud resources. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until the working path demonstrates a concrete need for each component.

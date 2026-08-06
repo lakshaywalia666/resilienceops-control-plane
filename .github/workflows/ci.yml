@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   test:
-    name: Python and telemetry tests
+    name: Python, identity, and runtime-security tests
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -50,6 +50,11 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}/range/applications/payment-service
         run: python -m unittest discover -s range/applications/payment-service/tests -v
 
+      - name: Run Falco adapter tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}/agents/falco-adapter
+        run: python -m unittest discover -s agents/falco-adapter/tests -v
+
       - name: Validate Rego policy
         run: |
           curl --fail --location --silent --show-error \
@@ -70,3 +75,20 @@ jobs:
           /tmp/linux-amd64/helm template vajramesh-control-plane \
             infrastructure/helm/vajramesh-control-plane \
             --namespace vajramesh-system >/tmp/vajramesh-control-plane.yaml
+
+      - name: Validate pinned security charts
+        run: |
+          /tmp/linux-amd64/helm repo add spiffe https://spiffe.github.io/helm-charts-hardened/
+          /tmp/linux-amd64/helm repo add falcosecurity https://falcosecurity.github.io/charts
+          /tmp/linux-amd64/helm template spire-crds spiffe/spire-crds \
+            --version 0.6.0 \
+            --namespace spire-server >/tmp/spire-crds.yaml
+          /tmp/linux-amd64/helm template spire spiffe/spire \
+            --version 0.30.0 \
+            --namespace spire-server \
+            --skip-tests \
+            --values infrastructure/security/spire-values.yaml >/tmp/spire.yaml
+          /tmp/linux-amd64/helm template falco falcosecurity/falco \
+            --version 9.1.0 \
+            --namespace falco \
+            --values infrastructure/security/falco-values.yaml >/tmp/falco.yaml

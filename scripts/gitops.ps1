@@ -87,9 +87,9 @@ switch ($Command) {
         if ($LASTEXITCODE -ne 0) {
             throw 'Argo CD repository credential is missing. Run RegisterRepository first.'
         }
-        & kubectl --kubeconfig $Kubeconfig apply -f (Join-Path $ProjectRoot 'infrastructure\argocd\projects\vajramesh.yaml')
+        & kubectl --kubeconfig $Kubeconfig apply -f (Join-Path $ProjectRoot 'infrastructure\argocd\projects')
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        & kubectl --kubeconfig $Kubeconfig apply -f (Join-Path $ProjectRoot 'infrastructure\argocd\applications\vajramesh-control-plane.yaml')
+        & kubectl --kubeconfig $Kubeconfig apply -f (Join-Path $ProjectRoot 'infrastructure\argocd\applications')
     }
 }
 

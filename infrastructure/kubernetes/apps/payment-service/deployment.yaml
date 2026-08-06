@@ -34,7 +34,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: payment-service
-          image: vajramesh/payment-service:0.3.1
+          image: vajramesh/payment-service:0.4.0
           imagePullPolicy: IfNotPresent
           env:
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
@@ -45,6 +45,10 @@ spec:
               value: development-cluster
             - name: VAJRAMESH_NAMESPACE
               value: vajrarange
+            - name: SPIFFE_ENDPOINT_SOCKET
+              value: unix:///spiffe-workload-api/spire-agent.sock
+            - name: VAJRAMESH_EXPECTED_SPIFFE_ID
+              value: spiffe://vajramesh.local/ns/vajrarange/sa/payment-service
           ports:
             - name: http
               containerPort: 8081
@@ -78,10 +82,17 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: spiffe-workload-api
+              mountPath: /spiffe-workload-api
+              readOnly: true
       volumes:
         - name: tmp
           emptyDir:
             sizeLimit: 32Mi
+        - name: spiffe-workload-api
+          csi:
+            driver: csi.spiffe.io
+            readOnly: true
 ---
 apiVersion: v1
 kind: Service

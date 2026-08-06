@@ -1,19 +1,21 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('BuildAndLoad', 'BuildAndLoadPayment', 'BuildAndLoadAdapter')]
+    [ValidateSet('BuildAndLoad', 'BuildAndLoadPayment', 'BuildAndLoadAdapter', 'BuildAndLoadFalcoAdapter')]
     [string]$Command = 'BuildAndLoad'
 )
 
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $Image = switch ($Command) {
-    'BuildAndLoadPayment' { 'vajramesh/payment-service:0.3.1' }
+    'BuildAndLoadPayment' { 'vajramesh/payment-service:0.4.0' }
     'BuildAndLoadAdapter' { 'vajramesh/otel-adapter:0.2.0' }
-    default { 'vajramesh/control-plane:0.3.1' }
+    'BuildAndLoadFalcoAdapter' { 'vajramesh/falco-adapter:0.1.0' }
+    default { 'vajramesh/control-plane:0.4.0' }
 }
 $BuildContext = switch ($Command) {
     'BuildAndLoadPayment' { Join-Path $ProjectRoot 'range\applications\payment-service' }
     'BuildAndLoadAdapter' { Join-Path $ProjectRoot 'agents\otel-adapter' }
+    'BuildAndLoadFalcoAdapter' { Join-Path $ProjectRoot 'agents\falco-adapter' }
     default { $ProjectRoot }
 }
 $SafeName = $Image.Replace('/', '-').Replace(':', '-')

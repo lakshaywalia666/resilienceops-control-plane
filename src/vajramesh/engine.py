@@ -40,7 +40,12 @@ class RootCauseRanker:
 
     def rank(self, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
         by_service: dict[str, dict[str, Any]] = defaultdict(
-            lambda: {"score": 0.0, "evidence": [], "first_timestamp": "9999"}
+            lambda: {
+                "score": 0.0,
+                "evidence": [],
+                "first_timestamp": "9999",
+                "verified_identities": set(),
+            }
         )
         for event in events:
             weight = SIGNAL_WEIGHTS.get(event["event_type"], 0.15)
@@ -49,6 +54,14 @@ class RootCauseRanker:
             item["score"] += min(0.12, 0.03 * len(item["evidence"]))
             item["evidence"].append(event["event_id"])
             item["first_timestamp"] = min(item["first_timestamp"], event["timestamp"])
+            attributes = event.get("attributes", {})
+            if (
+                event.get("workload_identity")
+                and isinstance(attributes, dict)
+                and attributes.get("identity_verified") is True
+                and attributes.get("identity_verifier") == "kubernetes-api"
+            ):
+                item["verified_identities"].add(event["workload_identity"])
 
         if not by_service:
             return []
@@ -56,12 +69,18 @@ class RootCauseRanker:
         ranked = []
         for service, value in by_service.items():
             temporal_bonus = 0.04 if value["first_timestamp"] == earliest else 0.0
+            identity_bonus = 0.05 if value["verified_identities"] else 0.0
+            explanation = "Ranked from signal specificity, repeated evidence, and temporal precedence."
+            if identity_bonus:
+                explanation += " A Kubernetes-verified SPIFFE workload identity strengthened attribution."
             ranked.append(
                 {
                     "candidate": service,
-                    "score": round(min(0.99, value["score"] + temporal_bonus), 2),
+                    "score": round(
+                        min(0.99, value["score"] + temporal_bonus + identity_bonus), 2
+                    ),
                     "evidence": value["evidence"],
-                    "explanation": "Ranked from signal specificity, repeated evidence, and temporal precedence.",
+                    "explanation": explanation,
                 }
             )
         return sorted(ranked, key=lambda item: (-item["score"], item["candidate"]))[:5]

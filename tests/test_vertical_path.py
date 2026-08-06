@@ -91,6 +91,25 @@ class VerticalPathTest(unittest.TestCase):
         assert incident is not None
         self.assertEqual(1, len(incident["events"]))
 
+    def test_verified_workload_identity_strengthens_runtime_attribution(self) -> None:
+        event = demo_events("identity-ranking")[1]
+        event["event_id"] = "evt_verified_identity"
+        event["workload_identity"] = (
+            "spiffe://vajramesh.local/ns/vajrarange/sa/ai-recommendation-service"
+        )
+        event["attributes"]["identity_verified"] = True
+        event["attributes"]["identity_verifier"] = "kubernetes-api"
+        hypothesis = self.service.ranker.rank([event])[0]
+        self.assertEqual("ai-recommendation-service", hypothesis["candidate"])
+        self.assertEqual(0.99, hypothesis["score"])
+        self.assertIn("verified SPIFFE workload identity", hypothesis["explanation"])
+
+        unverified = {**event, "attributes": dict(event["attributes"])}
+        unverified["attributes"].pop("identity_verifier")
+        unverified_hypothesis = self.service.ranker.rank([unverified])[0]
+        self.assertEqual(0.94, unverified_hypothesis["score"])
+        self.assertNotIn("verified SPIFFE workload identity", unverified_hypothesis["explanation"])
+
     def test_concurrent_ingestion_serializes_sqlite_transactions(self) -> None:
         events = demo_events("concurrent-collector-batch")
         for index, event in enumerate(events):

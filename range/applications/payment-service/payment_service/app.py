@@ -12,6 +12,7 @@ from opentelemetry import trace
 from opentelemetry.trace import Status, StatusCode
 
 from .telemetry import configure_telemetry, slo_metric_attributes
+from .identity import WorkloadIdentityError, verified_spiffe_id
 
 
 TRACER, METER = configure_telemetry()
@@ -24,7 +25,7 @@ CHECKOUT_ERRORS = METER.create_counter(
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "VajraRangePayment/0.1"
+    server_version = "VajraRangePayment/0.4"
 
     def log_message(self, format: str, *args: Any) -> None:
         print(f"{self.address_string()} - {format % args}", flush=True)
@@ -42,6 +43,17 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/health":
             self.send_json(HTTPStatus.OK, {"status": "ok", "service": "payment-service"})
+            return
+        if parsed.path == "/identity":
+            try:
+                identity = verified_spiffe_id()
+            except WorkloadIdentityError as exc:
+                self.send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": str(exc)})
+                return
+            self.send_json(
+                HTTPStatus.OK,
+                {"identity": identity, "verified": True, "credential_exposed": False},
+            )
             return
         if parsed.path != "/checkout":
             self.send_json(HTTPStatus.NOT_FOUND, {"error": "route not found"})

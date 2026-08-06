@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('Status', 'ApplyFoundation', 'DeployControlPlane', 'TestControlPlane', 'DeployOtelPipeline', 'DeployPayment', 'TestHealthySlo', 'TestPaymentIncident')]
+    [ValidateSet('Status', 'ApplyFoundation', 'DeployControlPlane', 'TestControlPlane', 'DeployOtelPipeline', 'DeployPayment', 'TestWorkloadIdentity', 'TestRuntimeSecurity', 'TestHealthySlo', 'TestPaymentIncident')]
     [string]$Command = 'Status'
 )
 
@@ -98,6 +98,122 @@ switch ($Command) {
         & kubectl --kubeconfig $Kubeconfig apply -f $Manifest
         if ($LASTEXITCODE -eq 0) {
             & kubectl --kubeconfig $Kubeconfig -n vajrarange rollout status deployment/payment-service --timeout=180s
+        }
+    }
+    'TestWorkloadIdentity' {
+        $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
+        $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajrarange', 'port-forward', 'service/payment-service', '18081:8081')
+        $Forward = Start-Process -FilePath $Kubectl -ArgumentList $Arguments -WindowStyle Hidden -PassThru
+        try {
+            $Identity = $null
+            foreach ($Attempt in 1..30) {
+                try {
+                    $Identity = Invoke-RestMethod -Uri 'http://127.0.0.1:18081/identity' -TimeoutSec 2
+                    break
+                } catch {
+                    Start-Sleep -Milliseconds 300
+                }
+            }
+            if (-not $Identity) {
+                throw 'Payment workload identity endpoint did not become ready.'
+            }
+            $Expected = 'spiffe://vajramesh.local/ns/vajrarange/sa/payment-service'
+            if ($Identity.identity -ne $Expected -or $Identity.verified -ne $true -or $Identity.credential_exposed -ne $false) {
+                throw 'Payment workload identity response failed verification.'
+            }
+            [ordered]@{
+                identity = $Identity.identity
+                verified = $Identity.verified
+                credentialExposed = $Identity.credential_exposed
+            } | ConvertTo-Json
+        } finally {
+            if ($Forward -and -not $Forward.HasExited) {
+                Stop-Process -Id $Forward.Id
+                Wait-Process -Id $Forward.Id -ErrorAction SilentlyContinue
+            }
+        }
+    }
+    'TestRuntimeSecurity' {
+        $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
+        $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajramesh-system', 'port-forward', 'service/vajramesh-control-plane', '18080:8080')
+        $Forward = Start-Process -FilePath $Kubectl -ArgumentList $Arguments -WindowStyle Hidden -PassThru
+        try {
+            $Ready = $false
+            foreach ($Attempt in 1..30) {
+                try {
+                    Invoke-RestMethod -Uri 'http://127.0.0.1:18080/health' -TimeoutSec 2 | Out-Null
+                    $Ready = $true
+                    break
+                } catch {
+                    Start-Sleep -Milliseconds 300
+                }
+            }
+            if (-not $Ready) {
+                throw 'Control-plane port-forward did not become ready.'
+            }
+            $Before = Invoke-RestMethod -Uri 'http://127.0.0.1:18080/api/v1/incidents' -TimeoutSec 2
+            $BeforeEventIds = @()
+            foreach ($Item in @($Before.items)) {
+                $Existing = Invoke-RestMethod -Uri ("http://127.0.0.1:18080/api/v1/incidents/" + $Item.incident_id) -TimeoutSec 2
+                $BeforeEventIds += @($Existing.events | Select-Object -ExpandProperty event_id)
+            }
+            $Probe = & kubectl --kubeconfig $Kubeconfig get pod -n vajrarange `
+                -l app.kubernetes.io/name=runtime-probe `
+                -o jsonpath='{.items[0].metadata.name}'
+            if ($LASTEXITCODE -ne 0 -or -not $Probe) {
+                throw 'Runtime probe pod was not found.'
+            }
+            $Decoy = & kubectl --kubeconfig $Kubeconfig exec -n vajrarange $Probe -- `
+                cat /var/run/vajrarange/decoy/credential
+            if ($LASTEXITCODE -ne 0 -or $Decoy -notlike 'VAJRAMESH_DECOY*') {
+                throw 'The bounded decoy-file read failed.'
+            }
+            $Incident = $null
+            foreach ($Attempt in 1..40) {
+                $Items = Invoke-RestMethod -Uri 'http://127.0.0.1:18080/api/v1/incidents' -TimeoutSec 2
+                foreach ($Item in @($Items.items)) {
+                    $Candidate = Invoke-RestMethod -Uri ("http://127.0.0.1:18080/api/v1/incidents/" + $Item.incident_id) -TimeoutSec 2
+                    $Evidence = @($Candidate.events | Where-Object {
+                        $BeforeEventIds -notcontains $_.event_id -and
+                        $_.source -eq 'falco' -and
+                        $_.event_type -eq 'security.secret_access' -and
+                        $_.attributes.identity_verified -eq $true -and
+                        $_.attributes.identity_verifier -eq 'kubernetes-api'
+                    })
+                    if ($Evidence.Count -gt 0) {
+                        $Incident = $Candidate
+                        $VerifiedEvent = $Evidence[0]
+                        break
+                    }
+                }
+                if ($Incident) { break }
+                Start-Sleep -Milliseconds 500
+            }
+            if (-not $Incident) {
+                throw 'Timed out waiting for identity-verified Falco evidence.'
+            }
+            $Event = $VerifiedEvent
+            $ExpectedIdentity = 'spiffe://vajramesh.local/ns/vajrarange/sa/runtime-probe'
+            if ($Event.workload_identity -ne $ExpectedIdentity) {
+                throw "Unexpected runtime workload identity: $($Event.workload_identity)"
+            }
+            if ($Incident.hypotheses[0].candidate -ne 'runtime-probe' -or $Incident.hypotheses[0].score -ne 0.99) {
+                throw 'Identity evidence did not produce the expected root-cause rank.'
+            }
+            [ordered]@{
+                incident = $Incident.incident_id
+                event = $Event.event_id
+                source = $Event.source
+                identity = $Event.workload_identity
+                identityVerified = $Event.attributes.identity_verified
+                topCause = $Incident.hypotheses[0].candidate
+                topScore = $Incident.hypotheses[0].score
+            } | ConvertTo-Json
+        } finally {
+            if ($Forward -and -not $Forward.HasExited) {
+                Stop-Process -Id $Forward.Id
+                Wait-Process -Id $Forward.Id -ErrorAction SilentlyContinue
+            }
         }
     }
     'TestHealthySlo' {

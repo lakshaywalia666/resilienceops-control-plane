@@ -10,6 +10,13 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: vajramesh-system
+    - server: https://kubernetes.default.svc
+      namespace: observability
+    - server: https://kubernetes.default.svc
+      namespace: vajrarange
   namespaceResourceWhitelist:
     - group: "*"
       kind: "*"
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace

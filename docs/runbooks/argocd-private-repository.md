@@ -29,3 +29,17 @@ After the chart and Argo manifests are merged to `main`, create the manual-sync 
 6. A human initiates Argo CD synchronization and then runs health/SLO verification.
 
 Argo CD automated sync is intentionally absent. Deleting the repository Secret immediately removes its Git access without changing GitHub account credentials.
+
+## Controlled rollback drill
+
+After an unavailable-image drill has been manually synchronized and the existing replica is confirmed healthy, create the evidence-linked proposal:
+
+```powershell
+./scripts/rollback-drill.ps1 Propose
+```
+
+Use the returned `gitopsBranch` for the rollback pull request. After CI, review, merge, manual Argo CD synchronization, and health/SLO checks, close the audit loop with:
+
+```powershell
+./scripts/rollback-drill.ps1 Verify -RemediationId <remediation-id>
+```

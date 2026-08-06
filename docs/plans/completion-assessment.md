@@ -5,7 +5,7 @@ Updated: 2026-08-06
 Completion is estimated by demonstrated capabilities, not file count or the
 number of installed tools.
 
-## Delivery-roadmap view: about 88%
+## Delivery-roadmap view: about 91%
 
 - M0 incident spine: complete.
 - M1 observable workload: core path complete; the full optional observability
@@ -22,12 +22,14 @@ number of installed tools.
   faithfulness, exclude retrieved poisoned instructions, and expose no action
   capability. A model comparison is intentionally deferred because the current
   versioned suite exposes no quality gap.
-- M6 internal developer platform: the first vertical is complete. Persistent
+- M6 internal developer platform: two verticals are complete. Persistent
   service registration and seven evidence-backed scorecard checks are available
-  through the private API and portal. Golden-path generation, environment
-  requests, and temporary access workflows remain.
+  through the private API and portal. A deterministic Python API golden path
+  previews 14 hash-verifiable repository files with secure defaults and no
+  external effects. Policy and approval persistence, environment requests, and
+  temporary access workflows remain.
 
-## Full research-vision view: about 60%
+## Full research-vision view: about 63%
 
 The original specification also includes a developer portal, larger service
 catalog, multiple data systems, full observability suite, multi-cloud fleet,
@@ -37,8 +39,8 @@ because placeholders or architecture documents are not running proof.
 
 ## Next proof point
 
-Add a deterministic preview for one production-ready Python API golden path,
-then define the policy and approval contract that would guard repository or
-environment creation. Keep the preview non-executable until that state machine
-is tested. Enable a model only if a new versioned suite shows a quality gap;
-AWS, GCP, and GPU experiments remain unnecessary.
+Persist policy evaluation and explicit human approval for the exact golden-path
+manifest digest, including expiry and invalidation rules. Keep external creation
+unimplemented until that state machine and its recovery behavior are tested.
+Enable a model only if a new versioned suite shows a quality gap; AWS, GCP, and
+GPU experiments remain unnecessary.

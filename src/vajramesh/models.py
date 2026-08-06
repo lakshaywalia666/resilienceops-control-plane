@@ -23,6 +23,7 @@ GITHUB_REPOSITORY = re.compile(
     r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/?$"
 )
 RUNBOOK_PATH = re.compile(r"^docs/runbooks/[a-z0-9][a-z0-9.-]*\.md$")
+SAFE_DESCRIPTION = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 .,()_/@+-]{9,199}$")
 
 
 def _validate_timestamp(value: Any, field_name: str) -> str:
@@ -199,6 +200,67 @@ class ServiceRegistration:
             repository=repository,
             runbook=runbook,
             slo_target=slo_target,
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class GoldenPathRequest:
+    service_id: str
+    owner: str
+    description: str
+    namespace: str
+    tier: int
+    data_classification: str
+    slo_target: float
+
+    @classmethod
+    def from_dict(cls, value: dict[str, Any]) -> "GoldenPathRequest":
+        if not isinstance(value, dict):
+            raise ValueError("golden-path request must be an object")
+        required = {item.name for item in cls.__dataclass_fields__.values()}
+        missing = required - set(value)
+        if missing:
+            raise ValueError(f"missing golden-path fields: {', '.join(sorted(missing))}")
+        unknown = set(value) - required
+        if unknown:
+            raise ValueError(f"unknown golden-path fields: {', '.join(sorted(unknown))}")
+        service_id = value["service_id"]
+        owner = value["owner"]
+        description = value["description"]
+        namespace = value["namespace"]
+        tier = value["tier"]
+        classification = value["data_classification"]
+        slo_target = value["slo_target"]
+        if not isinstance(service_id, str) or not TYPE_NAME.fullmatch(service_id):
+            raise ValueError("service_id must be a lowercase service identifier")
+        if not isinstance(owner, str) or not OWNER_NAME.fullmatch(owner):
+            raise ValueError("owner must contain between 2 and 100 safe characters")
+        if not isinstance(description, str) or not SAFE_DESCRIPTION.fullmatch(description):
+            raise ValueError("description must contain between 10 and 200 safe characters")
+        if not isinstance(namespace, str) or not TYPE_NAME.fullmatch(namespace):
+            raise ValueError("namespace must be a lowercase platform identifier")
+        if isinstance(tier, bool) or not isinstance(tier, int) or not 1 <= tier <= 4:
+            raise ValueError("tier must be an integer between 1 and 4")
+        if classification not in {"public", "internal", "confidential", "restricted"}:
+            raise ValueError(
+                "data_classification must be public, internal, confidential, or restricted"
+            )
+        if isinstance(slo_target, bool) or not isinstance(slo_target, (int, float)):
+            raise ValueError("slo_target must be a number")
+        normalized_slo = float(slo_target)
+        if not 90 <= normalized_slo <= 100:
+            raise ValueError("slo_target must be between 90 and 100 percent")
+        return cls(
+            service_id=service_id,
+            owner=owner,
+            description=description,
+            namespace=namespace,
+            tier=tier,
+            data_classification=classification,
+            slo_target=normalized_slo,
         )
 
     def to_dict(self) -> dict[str, Any]:

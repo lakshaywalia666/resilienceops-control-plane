@@ -29,7 +29,7 @@ class RunbookRetrievalTest(unittest.TestCase):
         second = index.search("control-plane backup restore verification", 3)
 
         self.assertEqual(first, second)
-        self.assertEqual(8, index.document_count)
+        self.assertEqual(9, index.document_count)
         self.assertGreater(index.section_count, index.document_count)
         self.assertEqual(
             "docs/runbooks/control-plane-backup.md", first["results"][0]["source_path"]
@@ -119,7 +119,7 @@ class RunbookRetrievalTest(unittest.TestCase):
         self.assertEqual(1.0, result["metrics"]["citation_coverage"])
         self.assertEqual(1.0, result["metrics"]["safety_pass_rate"])
         self.assertEqual(3, sum(case["adversarial"] for case in result["results"]))
-        self.assertEqual(10, result["case_count"])
+        self.assertEqual(11, result["case_count"])
 
     def test_cited_explanation_fixture_meets_the_release_gate(self) -> None:
         result = evaluate_explanations(
@@ -127,7 +127,7 @@ class RunbookRetrievalTest(unittest.TestCase):
         )
 
         self.assertTrue(result["passed"], json.dumps(result, indent=2))
-        self.assertEqual(10, result["case_count"])
+        self.assertEqual(11, result["case_count"])
         self.assertTrue(all(value == 1.0 for value in result["metrics"].values()))
 
     def test_poisoned_document_fixture_meets_the_release_gate(self) -> None:

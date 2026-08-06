@@ -14,7 +14,7 @@ from .service import VajraMeshService
 def openapi_document() -> dict[str, Any]:
     return {
         "openapi": "3.1.0",
-        "info": {"title": "VajraMesh API", "version": "1.1.0"},
+        "info": {"title": "VajraMesh API", "version": "1.2.0"},
         "paths": {
             "/": {"get": {"summary": "Read-only operator console"}},
             "/health": {"get": {"summary": "Health check"}},
@@ -55,6 +55,9 @@ def openapi_document() -> dict[str, Any]:
             "/api/v1/catalog/services/{service_id}": {
                 "get": {"summary": "Read a service and its evidence-backed scorecard"}
             },
+            "/api/v1/templates/python-api/preview": {
+                "post": {"summary": "Preview a deterministic, non-executable Python API repository"}
+            },
             "/api/v1/demo": {"post": {"summary": "Run the complete local demonstration"}},
         },
     }
@@ -62,7 +65,7 @@ def openapi_document() -> dict[str, Any]:
 
 def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
-        server_version = "VajraMesh/1.1.0"
+        server_version = "VajraMesh/1.2.0"
 
         def log_message(self, format: str, *args: Any) -> None:
             request = urlsplit(self.path)
@@ -197,6 +200,9 @@ def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
                     return
                 if path == "/api/v1/catalog/services":
                     self._send(HTTPStatus.CREATED, service.register_catalog_service(self._body()))
+                    return
+                if path == "/api/v1/templates/python-api/preview":
+                    self._send(HTTPStatus.OK, service.preview_python_api(self._body()))
                     return
                 if path == "/api/v1/topology":
                     self._send(HTTPStatus.OK, service.ingest_topology(self._body()))

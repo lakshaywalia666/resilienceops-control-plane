@@ -15,7 +15,7 @@ Updated: 2026-08-06
 
 ## Live application
 
-- `vajramesh/control-plane:1.1.0`
+- `vajramesh/control-plane:1.2.0`
 - One restricted, non-root replica
 - Remediation policy evaluated by digest-pinned OPA `1.17.0`; adapter errors deny requests
 - 100m CPU / 128 MiB request; 500m CPU / 256 MiB limit
@@ -63,9 +63,9 @@ Updated: 2026-08-06
 - All four first-party images carry OCI source, version, and full Git revision labels
 - Syft `1.50.0` generated SPDX JSON SBOMs with 127 payment, 104 control-plane, 106 OpenTelemetry-adapter, and 104 Falco-adapter packages
 - Cosign `3.1.3` signed separate offline evidence envelopes with an encrypted lab key stored outside the repository
-- Payment evidence binds commit `b06dfd67753ba206ecebd8a1ed90cecdf42c7d46`; current control-plane evidence binds commit `d2ac410f8ea87ca7effdc6a2b876304a5bf15c15`; both adapter sets bind commit `79e5da92c6cc569e946eae633a870e1a263f92ff`
+- Payment evidence binds commit `b06dfd67753ba206ecebd8a1ed90cecdf42c7d46`; current control-plane evidence binds commit `38280c7d113f2f15592cde8c35faff5cb25aa84a`; both adapter sets bind commit `79e5da92c6cc569e946eae633a870e1a263f92ff`
 - Each envelope binds the Docker image identifier, live K3s image ID, SBOM SHA-256, package count, and canonical public-key SHA-256
-- Control-plane `1.1.0` verification produced `evt_supply_eb354d800431a1791924` and incident `inc_13f93e2003dd`; payment evidence remains `evt_supply_b6f0320d4834bd7d1023`
+- Control-plane `1.2.0` verification produced `evt_supply_8e247e9979e8b0dba6b2` and incident `inc_a16fd60f25bb`; payment evidence remains `evt_supply_b6f0320d4834bd7d1023`
 - OpenTelemetry-adapter verification produced `evt_supply_1d2673956440eecf06bb` and incident `inc_e75967cd9123`; Falco-adapter verification produced `evt_supply_cb3e5a6291c2d51eea7c` and incident `inc_7729054f0e43`
 - Signature, public key, SBOM structure/hash, package count, and live image ID all fail closed on mismatch
 - No registry, paid cloud service, Kubernetes permission, or continuously running scanner was added
@@ -100,7 +100,7 @@ Updated: 2026-08-06
 
 ## Live M5 cited assistance and operator console
 
-- Eight reviewed runbooks are split into 42 heading-aware sections at process start; only direct, bounded UTF-8 Markdown files in the packaged allowlist are accepted
+- Nine reviewed runbooks are split into 48 heading-aware sections at process start; only direct, bounded UTF-8 Markdown files in the packaged allowlist are accepted
 - A dependency-free deterministic ranker returns stable `docs/runbooks/...#section` citations and bounded excerpts
 - Every response is `retrieval_evidence` with `action_capability: false`; every excerpt is `untrusted_reference` with `instructions_allowed: false`
 - The `cited_explanation` response builds only deterministic extractive claims; each claim is a substring of evidence and carries one stable citation
@@ -129,6 +129,20 @@ Updated: 2026-08-06
 - All 19 active pods were ready with zero restarts; control-plane usage measured about 34m CPU / 21 MiB
 - No paid service, cloud resource, GPU time, new credential, or provisioning capability was added
 
+## Live M6 Python API golden path
+
+- The private portal and `POST /api/v1/templates/python-api/preview` generate a deterministic, non-executable repository preview from seven bounded fields
+- The live `orders-api` request produced 14 sorted files with per-file UTF-8 byte lengths and SHA-256 values plus canonical manifest `9834e82b043b42bff66a22bb77c22493640dff5093dc981f99c9f1b320a987f4`
+- The preview includes a dependency-free Python API, executable unit tests, trace-correlated structured request telemetry, pinned base image, CI, security guidance, Kubernetes probes, resource limits, non-root and read-only execution, dropped capabilities, bounded network policy, private service, and catalog metadata
+- The generated repository's own two-test suite passed after materialization in an isolated temporary directory
+- The response declares `action_capability: false`; policy evaluation and authenticated human approval are required, while repository and environment creation have no endpoint
+- One `golden_path.previewed` audit record stores only template identity, manifest digest, file count, namespace, and service ID
+- The expanded 11-case retrieval and explanation suites score recall, mean reciprocal rank, citation coverage, source coverage, extractive faithfulness, and safety at `1.0`; both poisoned-document cases remain fully detected and excluded
+- Signed `1.2.0` evidence binds source commit `38280c7d113f2f15592cde8c35faff5cb25aa84a`, image ID `sha256:7c7c53ea454070f27469adb87646e6e22b96def5af626d6a9b8ee86602e6a414`, image build digest `sha256:2bf3ac54951e3d39d6df67669a2fd06c20738f3b3f483333a95ac097ccebde85`, and a 104-package SPDX SBOM
+- The post-release backup restored equivalently with two catalog records, 144 events, 39 incidents, 142 audit records, 10 topology nodes, 10 edges, and three evaluations
+- All 19 active pods were ready with zero restarts; control-plane usage measured about 1m CPU / 22 MiB
+- No repository, namespace, workload, credential, cloud resource, paid service, or GPU time was created
+
 ## Next milestone
 
-Add a deterministic, non-executable preview for one production-ready Python API golden path, then define the policy and approval contract that would guard repository or environment creation. Keep GPU time, cloud agents, PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until a benchmark demonstrates a concrete need.
+Persist fail-closed policy evaluation and authenticated human approval for the exact golden-path manifest digest, including expiry and invalidation rules. Keep the external creation broker absent until those transitions and recovery behavior are tested. Keep GPU time, cloud agents, PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until a benchmark demonstrates a concrete need.

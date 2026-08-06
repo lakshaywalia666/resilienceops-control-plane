@@ -53,7 +53,7 @@ class ApiTest(unittest.TestCase):
 
     def test_health_and_complete_demo(self) -> None:
         self.assertEqual("ok", self.get("/health")["status"])
-        self.assertEqual("1.1.0", self.get("/openapi.json")["info"]["version"])
+        self.assertEqual("1.2.0", self.get("/openapi.json")["info"]["version"])
         demo = self.post("/api/v1/demo")
         incident = self.get(f"/api/v1/incidents/{demo['incident']['incident_id']}")
 
@@ -187,6 +187,28 @@ class ApiTest(unittest.TestCase):
         self.assertEqual("Payments Platform", detail["owner"])
         self.assertEqual("metadata_only", catalog["registration_effect"])
 
+    def test_python_api_golden_path_is_preview_only(self) -> None:
+        preview = self.post(
+            "/api/v1/templates/python-api/preview",
+            {
+                "service_id": "orders-api",
+                "owner": "Commerce Platform",
+                "description": "Processes validated customer order requests.",
+                "namespace": "commerce",
+                "tier": 1,
+                "data_classification": "confidential",
+                "slo_target": 99.9,
+            },
+        )
+
+        self.assertEqual("python-api", preview["template_id"])
+        self.assertEqual(14, preview["file_count"])
+        self.assertFalse(preview["action_capability"])
+        self.assertFalse(preview["approval_contract"]["external_creation_implemented"])
+        self.assertEqual(
+            "golden_path.previewed", self.get("/api/v1/audit")["items"][-1]["action"]
+        )
+
     def test_operator_dashboard_is_same_origin_read_only_and_csp_hardened(self) -> None:
         status, headers, body = self.get_raw("/")
 
@@ -200,17 +222,18 @@ class ApiTest(unittest.TestCase):
         self.assertIn("/api/v1/system/summary", body)
         self.assertIn("/api/v1/knowledge/explain", body)
         self.assertIn("/api/v1/catalog/services", body)
+        self.assertIn("/api/v1/templates/python-api/preview", body)
         self.assertNotIn("innerHTML", body)
         self.assertNotIn("https://", body)
 
     def test_system_summary_exposes_counts_without_action_capability(self) -> None:
         summary = self.get("/api/v1/system/summary")
 
-        self.assertEqual("1.1.0", summary["version"])
+        self.assertEqual("1.2.0", summary["version"])
         self.assertEqual("local-first", summary["mode"])
         self.assertEqual(0, summary["incidents"]["total"])
-        self.assertEqual(8, summary["knowledge"]["documents"])
-        self.assertEqual(42, summary["knowledge"]["sections"])
+        self.assertEqual(9, summary["knowledge"]["documents"])
+        self.assertEqual(48, summary["knowledge"]["sections"])
         self.assertFalse(summary["knowledge"]["action_capability"])
         self.assertEqual("deterministic_extractive", summary["knowledge"]["explanation_mode"])
         self.assertTrue(summary["knowledge"]["poisoned_document_defense"])

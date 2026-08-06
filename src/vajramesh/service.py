@@ -7,10 +7,12 @@ from typing import Any
 
 from . import __version__
 from .engine import IncidentEngine, RootCauseRanker
+from .golden_path import generate_python_api
 from .models import (
     ActionRequest,
     BlastRadiusEvaluationRequest,
     Event,
+    GoldenPathRequest,
     ServiceRegistration,
     TopologyEdge,
     TopologyNode,
@@ -93,6 +95,24 @@ class VajraMeshService:
             },
         )
         return response
+
+    def preview_python_api(self, payload: dict[str, Any]) -> dict[str, Any]:
+        request = GoldenPathRequest.from_dict(payload)
+        preview = generate_python_api(request)
+        self.store.audit(
+            "developer-portal",
+            "golden_path.previewed",
+            request.service_id,
+            {
+                "template_id": preview["template_id"],
+                "template_version": preview["template_version"],
+                "manifest_sha256": preview["manifest_sha256"],
+                "file_count": preview["file_count"],
+                "namespace": request.namespace,
+                "action_capability": False,
+            },
+        )
+        return preview
 
     def register_catalog_service(self, payload: dict[str, Any]) -> dict[str, Any]:
         registration = ServiceRegistration.from_dict(payload)

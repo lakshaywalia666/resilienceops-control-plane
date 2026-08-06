@@ -277,6 +277,24 @@
         </article>
 
         <article class="panel">
+          <header class="panel-head"><div><h3>Python API golden path</h3><span>Secure repository preview · no external creation</span></div><span id="template-state">Ready</span></header>
+          <div class="panel-body">
+            <form class="catalog-form" id="template-form">
+              <label>Service ID<input name="service_id" pattern="[a-z][a-z0-9._-]{0,63}" maxlength="64" value="orders-api" required></label>
+              <label>Owner<input name="owner" minlength="2" maxlength="100" value="Commerce Platform" required></label>
+              <label class="wide">Description<input name="description" minlength="10" maxlength="200" value="Processes validated customer order requests." required></label>
+              <label>Namespace<input name="namespace" value="commerce" required></label>
+              <label>Tier<select name="tier"><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="4">Tier 4</option></select></label>
+              <label>Data class<select name="data_classification"><option value="internal">Internal</option><option value="confidential" selected>Confidential</option><option value="restricted">Restricted</option><option value="public">Public</option></select></label>
+              <label>SLO percent<input name="slo_target" type="number" min="90" max="100" step="0.01" value="99.9" required></label>
+              <button class="button wide" type="submit">Preview repository</button>
+            </form>
+            <ul class="boundary" aria-label="Golden path safety boundary"><li class="tag">Deterministic</li><li class="tag">Hash verified</li><li class="tag">Policy required</li><li class="tag">Human approval required</li></ul>
+            <div class="result-list" id="template-files"><p class="empty">Preview the complete repository without creating external resources.</p></div>
+          </div>
+        </article>
+
+        <article class="panel">
           <header class="panel-head"><div><h3>Cited operational explanation</h3><span>Deterministic extractive claims · no execution capability</span></div><span id="search-state">Ready</span></header>
           <div class="panel-body">
             <form class="search-form" id="search-form">
@@ -411,6 +429,17 @@
       const excluded = response.guardrails.poisoned_sections_excluded;
       text("search-state", `${response.claim_count} cited claim${response.claim_count === 1 ? "" : "s"}${excluded ? ` · ${excluded} excluded` : ""}`);
     };
+    const renderTemplate = (preview) => {
+      const nodes = preview.files.map((file) => {
+        const node = element("article", "result");
+        const title = element("div", "result-title");
+        title.append(element("span", "", file.path), element("span", "result-score", `${file.bytes} bytes`));
+        node.append(title, element("code", "citation", file.sha256));
+        return node;
+      });
+      replace(byId("template-files"), nodes);
+      text("template-state", `${preview.file_count} files · ${preview.manifest_sha256.slice(0, 12)}`);
+    };
     const load = async () => {
       const status = byId("system-status");
       status.textContent = "Refreshing";
@@ -467,6 +496,19 @@
         await load();
       } catch (error) {
         text("catalog-form-state", error.message);
+      }
+    });
+    byId("template-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+      values.tier = Number(values.tier);
+      values.slo_target = Number(values.slo_target);
+      text("template-state", "Generating preview");
+      try {
+        renderTemplate(await apiPost("/api/v1/templates/python-api/preview", values));
+      } catch (error) {
+        replace(byId("template-files"), [element("p", "empty error-text", error.message)]);
+        text("template-state", "Failed");
       }
     });
     byId("refresh").addEventListener("click", load);

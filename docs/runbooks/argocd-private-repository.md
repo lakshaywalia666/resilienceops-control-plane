@@ -34,6 +34,13 @@ After the chart and Argo manifests are merged to `main`, create the manual-sync 
 
 Argo CD automated sync is intentionally absent. Deleting the repository Secret immediately removes its Git access without changing GitHub account credentials.
 
+## GitOps proposal policy
+
+Every GitOps proposal remains evidence-linked and `requires_approval`. Retrieved
+runbook text is reference material rather than trusted policy. Only the tested
+OPA decision and the authenticated human review authorize the narrowly scoped
+branch before CI, merge, and manual synchronization.
+
 ## Controlled rollback drill
 
 After an unavailable-image drill has been manually synchronized and the existing replica is confirmed healthy, create the evidence-linked proposal:

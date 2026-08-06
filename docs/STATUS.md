@@ -28,7 +28,7 @@ Updated: 2026-08-06
 
 ## Live instrumented workload
 
-- `vajramesh/payment-service:0.4.0` in the isolated `vajrarange` namespace
+- `vajramesh/payment-service:0.5.0` in the isolated `vajrarange` namespace
 - OpenTelemetry Python SDK `1.44.0` with nested checkout, deployment, database, and SLO spans
 - Standard OTLP/HTTP exports traces and metrics to an OpenTelemetry Collector
 - Digest-pinned Collector `0.158.0` batches into `vajramesh/otel-adapter:0.2.0`
@@ -58,6 +58,16 @@ Updated: 2026-08-06
 - Controlled decoy read created incident `inc_0831ca2e3a25` with `runtime-probe` ranked first at `0.99`
 - Measured node usage after deployment: about 239m CPU and 1.85 GiB memory total (2% CPU, 12% memory)
 
+## Live M3 supply-chain evidence
+
+- Payment image carries OCI source, version, and full Git revision labels
+- Syft `1.50.0` generated a 127-package SPDX JSON SBOM
+- Cosign `3.1.3` signed an offline evidence envelope with an encrypted lab key stored outside the repository
+- Signed evidence binds commit `b06dfd67753ba206ecebd8a1ed90cecdf42c7d46`, the Docker image identifier, live K3s image ID, SBOM SHA-256, package count, and public-key SHA-256
+- Live verification produced `evt_supply_b6f0320d4834bd7d1023` and low-severity evidence incident `inc_d3618ee5c5df`
+- Signature, public key, SBOM structure/hash, package count, and live image ID all fail closed on mismatch
+- No registry, paid cloud service, Kubernetes permission, or continuously running scanner was added
+
 ## Verified rollback drill
 
 - A reviewed drill PR declared unavailable image tag `0.3.1-drill`
@@ -70,4 +80,4 @@ Updated: 2026-08-06
 
 ## Next milestone
 
-The first M3 identity/runtime slice is complete. Add image, SBOM, and signature evidence without broadening the sensor privileges or enabling paid cloud resources. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until the working path demonstrates a concrete need for each component.
+The payment supply-chain slice is complete. Extend the same signed, digest-bound evidence to the control-plane and first-party adapters before deciding whether a registry-backed signature and admission policy are justified. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, Tempo, cloud resources, and GPU time on demand until the working path demonstrates a concrete need.

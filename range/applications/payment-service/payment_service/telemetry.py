@@ -50,6 +50,6 @@ def configure_telemetry() -> tuple[trace.Tracer, metrics.Meter]:
     metrics.set_meter_provider(meter_provider)
 
     return (
-        trace.get_tracer("vajramesh.vajrarange.payment", "0.4.0"),
-        metrics.get_meter("vajramesh.vajrarange.payment", "0.4.0"),
+        trace.get_tracer("vajramesh.vajrarange.payment", "0.5.0"),
+        metrics.get_meter("vajramesh.vajrarange.payment", "0.5.0"),
     )

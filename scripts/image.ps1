@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $Image = switch ($Command) {
-    'BuildAndLoadPayment' { 'vajramesh/payment-service:0.4.0' }
+    'BuildAndLoadPayment' { 'vajramesh/payment-service:0.5.0' }
     'BuildAndLoadAdapter' { 'vajramesh/otel-adapter:0.2.0' }
     'BuildAndLoadFalcoAdapter' { 'vajramesh/falco-adapter:0.1.0' }
     default { 'vajramesh/control-plane:0.4.0' }
@@ -42,7 +42,11 @@ try {
         $StartedDocker = $true
     }
 
-    docker build --pull -t $Image $BuildContext
+    $SourceRevision = (& git -C $ProjectRoot rev-parse HEAD).Trim()
+    if ($LASTEXITCODE -ne 0 -or $SourceRevision -notmatch '^[0-9a-f]{40}$') {
+        throw 'Unable to resolve the source revision for the image build.'
+    }
+    docker build --pull --build-arg "SOURCE_REVISION=$SourceRevision" -t $Image $BuildContext
     if ($LASTEXITCODE -ne 0) {
         throw 'Container image build failed.'
     }

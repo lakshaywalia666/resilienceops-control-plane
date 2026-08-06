@@ -45,7 +45,7 @@ Exit achieved: the drill completed policy, approval, Git review, manual reconcil
 
 Exit: identity and runtime evidence change the root-cause ranking.
 
-Working increment achieved: SPIRE issues scoped service-account identities, the payment workload verifies its own SVID, and one Falco modern-eBPF rule observes a fake credential read in VajraRange. A read-only adapter verifies the pod UID and service account against Kubernetes before identity-linked evidence receives a bounded ranking bonus. Image/SBOM/signature evidence remains the next M3 increment.
+Working increments achieved: SPIRE issues scoped service-account identities, the payment workload verifies its own SVID, and one Falco modern-eBPF rule observes a fake credential read in VajraRange. A read-only adapter verifies the pod UID and service account against Kubernetes before identity-linked evidence receives a bounded ranking bonus. The payment image also carries its source revision and has a Syft SPDX SBOM bound to its Docker and live K3s digests by a Cosign-signed offline evidence envelope. Extend that evidence to the remaining first-party images before considering registry admission.
 
 ## M4 — multi-cluster and digital twin
 

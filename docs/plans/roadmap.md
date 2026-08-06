@@ -23,6 +23,8 @@ Current increment achieved: the payment workload emits standard OTLP traces and 
 
 Exit achieved: a controlled bad release creates one evidence-linked incident and reaches verified remediation.
 
+Operational hardening achieved: the SQLite control-plane state has a consistent online backup, external copy, SHA-256 manifest, and isolated restore-equivalence test.
+
 ## M2 — local GitOps and policy
 
 - K3s management cluster on the gateway

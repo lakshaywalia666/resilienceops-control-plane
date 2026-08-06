@@ -94,4 +94,5 @@ Gateway operations:
 ./scripts/cluster.ps1 DeployPayment
 ./scripts/cluster.ps1 TestHealthySlo
 ./scripts/cluster.ps1 TestPaymentIncident
+./scripts/backup.ps1 CreateAndVerify
 ```

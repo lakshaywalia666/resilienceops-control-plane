@@ -14,12 +14,14 @@ Updated: 2026-08-05
 
 ## Live application
 
-- `vajramesh/control-plane:0.1.2`
+- `vajramesh/control-plane:0.2.0`
 - One restricted, non-root replica
 - 100m CPU / 128 MiB request; 500m CPU / 256 MiB limit
 - 1 GiB persistent local-path volume
 - ClusterIP only; accessed through authenticated Kubernetes port-forward
 - SQLite access serialized for concurrent Collector batches; retries are idempotent
+- Online SQLite snapshots are copied outside the repository with SHA-256 manifests
+- Restore verification uses an isolated temporary database and never overwrites the live PVC
 - Complete incident/remediation path verified
 
 ## Live instrumented workload
@@ -37,4 +39,4 @@ Updated: 2026-08-05
 
 ## Next milestone
 
-Add automated backup and restore verification for the control-plane SQLite volume. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until the working path demonstrates a concrete need for each component.
+Publish the clean local history after repository visibility is chosen, then add lightweight CI. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until the working path demonstrates a concrete need for each component.

@@ -95,6 +95,68 @@ class Store:
         self.connection.close()
 
     @synchronized
+    def backup_to(self, destination: str | Path) -> dict[str, Any]:
+        destination_path = Path(destination)
+        if destination_path.exists():
+            raise FileExistsError(f"backup destination already exists: {destination_path}")
+        if self.database != ":memory:" and destination_path.resolve() == Path(self.database).resolve():
+            raise ValueError("backup destination must differ from the live database")
+        destination_path.parent.mkdir(parents=True, exist_ok=True)
+        target = sqlite3.connect(destination_path)
+        try:
+            self.connection.backup(target)
+        finally:
+            target.close()
+        return self.database_summary(destination_path)
+
+    @staticmethod
+    def database_summary(database: str | Path) -> dict[str, Any]:
+        path = Path(database)
+        if not path.is_file():
+            raise FileNotFoundError(f"SQLite database not found: {path}")
+        connection = sqlite3.connect(path)
+        connection.row_factory = sqlite3.Row
+        try:
+            integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
+            tables = [
+                row["name"]
+                for row in connection.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+                ).fetchall()
+            ]
+            counts = {
+                table: connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
+                for table in tables
+            }
+            return {"integrity": integrity, "tables": counts}
+        finally:
+            connection.close()
+
+    @staticmethod
+    def verify_restore(backup: str | Path, restore_target: str | Path) -> dict[str, Any]:
+        backup_path = Path(backup)
+        restore_path = Path(restore_target)
+        if not backup_path.is_file():
+            raise FileNotFoundError(f"backup not found: {backup_path}")
+        if restore_path.exists():
+            raise FileExistsError(f"restore target already exists: {restore_path}")
+        restore_path.parent.mkdir(parents=True, exist_ok=True)
+        source = sqlite3.connect(backup_path)
+        target = sqlite3.connect(restore_path)
+        try:
+            source.backup(target)
+        finally:
+            target.close()
+            source.close()
+        backup_summary = Store.database_summary(backup_path)
+        restored_summary = Store.database_summary(restore_path)
+        if backup_summary["integrity"] != "ok" or restored_summary["integrity"] != "ok":
+            raise sqlite3.DatabaseError("SQLite integrity check failed")
+        if backup_summary["tables"] != restored_summary["tables"]:
+            raise sqlite3.DatabaseError("restored table counts differ from the backup")
+        return {"backup": backup_summary, "restored": restored_summary, "equivalent": True}
+
+    @synchronized
     def save_event(self, event: Event) -> bool:
         cursor = self.connection.execute(
             "INSERT OR IGNORE INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?)",

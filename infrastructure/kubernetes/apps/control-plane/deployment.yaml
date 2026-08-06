@@ -48,7 +48,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: api
-          image: vajramesh/control-plane:0.1.2
+          image: vajramesh/control-plane:0.2.0
           imagePullPolicy: IfNotPresent
           args:
             - python

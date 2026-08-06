@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from vajramesh.models import utc_now
 from vajramesh.service import VajraMeshService, demo_events
@@ -102,6 +104,30 @@ class VerticalPathTest(unittest.TestCase):
         incident = self.store.get_incident(results[0]["incident_id"])
         assert incident is not None
         self.assertEqual(len(events), len(incident["events"]))
+
+    def test_backup_restores_to_an_equivalent_isolated_database(self) -> None:
+        self.service.run_demo()
+        with TemporaryDirectory() as directory:
+            backup = Path(directory) / "snapshot.db"
+            restored = Path(directory) / "restored.db"
+
+            snapshot = self.store.backup_to(backup)
+            self.service.ingest(demo_events("after-snapshot")[0])
+            verification = Store.verify_restore(backup, restored)
+            live_event_count = sum(
+                len(self.store.get_incident(item["incident_id"])["events"])
+                for item in self.store.list_incidents()
+            )
+
+            self.assertEqual("ok", snapshot["integrity"])
+            self.assertTrue(verification["equivalent"])
+            self.assertEqual(
+                snapshot["tables"], verification["restored"]["tables"]
+            )
+            self.assertEqual(
+                verification["restored"]["tables"]["events"] + 1,
+                live_event_count,
+            )
 
 
 if __name__ == "__main__":

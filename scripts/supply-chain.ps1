@@ -1,6 +1,15 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('InstallTools', 'InitializeLabKey', 'GeneratePayment', 'VerifyPayment', 'VerifyAndEmitPayment')]
+    [ValidateSet(
+        'InstallTools',
+        'InitializeLabKey',
+        'GeneratePayment',
+        'VerifyPayment',
+        'VerifyAndEmitPayment',
+        'GenerateControlPlane',
+        'VerifyControlPlane',
+        'VerifyAndEmitControlPlane'
+    )]
     [string]$Command = 'VerifyPayment'
 )
 
@@ -21,11 +30,35 @@ $PrivateKeyPath = Join-Path $CredentialRoot 'lab-signing.key'
 $GeneratedPublicKeyPath = Join-Path $CredentialRoot 'lab-signing.pub'
 $PasswordPath = Join-Path $CredentialRoot 'lab-signing-password.clixml'
 $PublicKeyPath = Join-Path $ProjectRoot 'infrastructure\security\supply-chain-lab.pub'
-$EvidenceRoot = Join-Path $ProjectRoot 'evidence\supply-chain\payment-service\0.5.0'
-$AttestationPath = Join-Path $EvidenceRoot 'payment-service-0.5.0.attestation.json'
-$SbomPath = Join-Path $EvidenceRoot 'payment-service-0.5.0.spdx.json'
-$BundlePath = Join-Path $EvidenceRoot 'payment-service-0.5.0.sigstore.json'
-$Image = 'vajramesh/payment-service:0.5.0'
+$Targets = @{
+    Payment = [ordered]@{
+        Name = 'payment-service'
+        Repository = 'vajramesh/payment-service'
+        Version = '0.5.0'
+        Namespace = 'vajrarange'
+        Selector = 'app.kubernetes.io/name=payment-service'
+        Container = 'payment-service'
+        ServiceAccount = 'payment-service'
+        BuildPaths = @('range/applications/payment-service')
+    }
+    ControlPlane = [ordered]@{
+        Name = 'control-plane'
+        Repository = 'vajramesh/control-plane'
+        Version = '0.5.0'
+        Namespace = 'vajramesh-system'
+        Selector = 'app.kubernetes.io/name=vajramesh-control-plane'
+        Container = 'api'
+        ServiceAccount = 'control-plane'
+        BuildPaths = @('Dockerfile', 'src')
+    }
+}
+$TargetName = if ($Command -like '*ControlPlane') { 'ControlPlane' } else { 'Payment' }
+$Target = $Targets[$TargetName]
+$Image = "$($Target.Repository):$($Target.Version)"
+$EvidenceRoot = Join-Path $ProjectRoot "evidence\supply-chain\$($Target.Name)\$($Target.Version)"
+$AttestationPath = Join-Path $EvidenceRoot "$($Target.Name)-$($Target.Version).attestation.json"
+$SbomPath = Join-Path $EvidenceRoot "$($Target.Name)-$($Target.Version).spdx.json"
+$BundlePath = Join-Path $EvidenceRoot "$($Target.Name)-$($Target.Version).sigstore.json"
 
 function Assert-FileHash {
     param([string]$Path, [string]$Expected)
@@ -77,22 +110,23 @@ function Get-CanonicalTextSha256 {
     }
 }
 
-function Get-LivePaymentDigest {
+function Get-LiveImageDigest {
     if (-not (Test-Path -LiteralPath $Kubeconfig -PathType Leaf)) {
         throw "Gateway kubeconfig not found: $Kubeconfig"
     }
-    $Pods = & kubectl --kubeconfig $Kubeconfig get pods -n vajrarange `
-        -l app.kubernetes.io/name=payment-service -o json | ConvertFrom-Json
-    if ($LASTEXITCODE -ne 0) { throw 'Unable to query the live payment pod.' }
+    $Pods = & kubectl --kubeconfig $Kubeconfig get pods -n $Target.Namespace `
+        -l $Target.Selector -o json | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0) { throw "Unable to query the live $($Target.Name) pod." }
     $ReadyPod = $Pods.items | Where-Object {
         -not $_.metadata.deletionTimestamp -and
         $_.status.phase -eq 'Running' -and
-        ($_.status.containerStatuses | Where-Object { $_.name -eq 'payment-service' -and $_.ready })
+        ($_.status.containerStatuses | Where-Object { $_.name -eq $Target.Container -and $_.ready })
     } | Select-Object -First 1
-    if (-not $ReadyPod) { throw 'No ready payment-service pod was found.' }
-    $Status = $ReadyPod.status.containerStatuses | Where-Object name -eq 'payment-service'
-    if ($Status.image -notmatch 'payment-service:0\.5\.0$') {
-        throw "The live payment image is not 0.5.0: $($Status.image)"
+    if (-not $ReadyPod) { throw "No ready $($Target.Name) pod was found." }
+    $Status = $ReadyPod.status.containerStatuses | Where-Object name -eq $Target.Container
+    $ExpectedImage = [regex]::Escape($Image) + '$'
+    if ($Status.image -notmatch $ExpectedImage) {
+        throw "The live image is not ${Image}: $($Status.image)"
     }
     if ($Status.imageID -notmatch '(sha256:[0-9a-f]{64})$') {
         throw "The live runtime did not report an immutable SHA-256 image ID: $($Status.imageID)"
@@ -121,6 +155,114 @@ function Invoke-Verification {
         return ($Output | Out-String).Trim() | ConvertFrom-Json
     } finally {
         $env:PYTHONPATH = $PreviousPythonPath
+    }
+}
+
+function Invoke-Generation {
+    Assert-Tools
+    foreach ($Required in @($PrivateKeyPath, $PasswordPath, $PublicKeyPath)) {
+        if (-not (Test-Path -LiteralPath $Required -PathType Leaf)) {
+            throw "Signing material missing: $Required. Run InitializeLabKey."
+        }
+    }
+    $BuildPaths = [string[]]$Target.BuildPaths
+    $DirtySource = & git -C $ProjectRoot status --porcelain -- @BuildPaths
+    if ($DirtySource) {
+        throw "Commit or remove $($Target.Name) build-context changes before generating signed evidence."
+    }
+    $ImageValue = & docker image inspect $Image | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or -not $ImageValue) { throw "Docker image not found: $Image" }
+    $ImageBuildDigest = [string]$ImageValue[0].Id
+    $ImageRevision = [string]$ImageValue[0].Config.Labels.'org.opencontainers.image.revision'
+    if ($ImageRevision -notmatch '^[0-9a-f]{40}$') {
+        throw "Image revision label is not a full Git commit: $ImageRevision"
+    }
+    & git -C $ProjectRoot cat-file -e "${ImageRevision}^{commit}"
+    if ($LASTEXITCODE -ne 0) { throw "Image revision is not present in this repository: $ImageRevision" }
+    $LiveDigest = Get-LiveImageDigest
+    New-Item -ItemType Directory -Force -Path $EvidenceRoot | Out-Null
+    & $SyftPath $Image -o "spdx-json=$SbomPath"
+    if ($LASTEXITCODE -ne 0) { throw 'Syft SBOM generation failed.' }
+    $Sbom = Get-Content -LiteralPath $SbomPath -Raw | ConvertFrom-Json
+    $SbomHash = (Get-FileHash -LiteralPath $SbomPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $PublicKeyHash = Get-CanonicalTextSha256 -Path $PublicKeyPath
+    $Attestation = [ordered]@{
+        schemaVersion = '1.0'
+        evidenceType = 'https://vajramesh.dev/evidence/supply-chain/v1'
+        generatedAt = [DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+        subject = [ordered]@{
+            name = $Target.Repository
+            imageTag = $Target.Version
+            imageBuildDigest = $ImageBuildDigest
+            imageRuntimeDigest = $LiveDigest
+            namespace = $Target.Namespace
+            service = $Target.Name
+            serviceAccount = $Target.ServiceAccount
+        }
+        sbom = [ordered]@{
+            format = 'spdx-json'
+            file = Split-Path -Leaf $SbomPath
+            sha256 = $SbomHash
+            packageCount = @($Sbom.packages).Count
+            tool = [ordered]@{ name = 'syft'; version = $SyftVersion }
+        }
+        build = [ordered]@{
+            sourceRepository = 'git@github.com:lakshaywalia666/VajraMesh.git'
+            commit = $ImageRevision
+        }
+        signature = [ordered]@{
+            format = 'sigstore-bundle'
+            verifier = 'cosign-key'
+            publicKeySha256 = $PublicKeyHash
+        }
+    }
+    $Json = $Attestation | ConvertTo-Json -Depth 8
+    $CanonicalJson = ($Json -replace "`r`n", "`n").TrimEnd("`r", "`n") + "`n"
+    [IO.File]::WriteAllText($AttestationPath, $CanonicalJson, [Text.UTF8Encoding]::new($false))
+    $PlainPassword = Get-LabSigningPassword
+    try {
+        $env:COSIGN_PASSWORD = $PlainPassword
+        & $CosignPath sign-blob --yes --key $PrivateKeyPath --bundle $BundlePath $AttestationPath
+        if ($LASTEXITCODE -ne 0) { throw 'Cosign evidence signing failed.' }
+    } finally {
+        Remove-Item Env:COSIGN_PASSWORD -ErrorAction SilentlyContinue
+        Remove-Variable PlainPassword -ErrorAction SilentlyContinue
+    }
+    Invoke-Verification -LiveDigest $LiveDigest | ConvertTo-Json -Depth 8
+}
+
+function Invoke-Emission {
+    $LiveDigest = Get-LiveImageDigest
+    $Event = Invoke-Verification -LiveDigest $LiveDigest
+    $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
+    $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajramesh-system', 'port-forward', 'service/vajramesh-control-plane', '18080:8080')
+    $Forward = Start-Process -FilePath $Kubectl -ArgumentList $Arguments -WindowStyle Hidden -PassThru
+    try {
+        $Ready = $false
+        foreach ($Attempt in 1..30) {
+            try {
+                Invoke-RestMethod -Uri 'http://127.0.0.1:18080/health' -TimeoutSec 1 | Out-Null
+                $Ready = $true
+                break
+            } catch { Start-Sleep -Milliseconds 300 }
+        }
+        if (-not $Ready) { throw 'Control-plane port-forward did not become ready.' }
+        $Result = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:18080/api/v1/events' `
+            -ContentType 'application/json' -Body ($Event | ConvertTo-Json -Depth 8)
+        [ordered]@{
+            event = $Event.event_id
+            incident = $Result.incident_id
+            imageDigest = $Event.image_digest
+            signatureVerified = $Event.attributes.signature_verified
+            sbomVerified = $Event.attributes.sbom_verified
+            packageCount = $Event.attributes.package_count
+            duplicate = $Result.duplicate
+        } | ConvertTo-Json
+    } finally {
+        if ($Forward -and -not $Forward.HasExited) {
+            Stop-Process -Id $Forward.Id
+            Wait-Process -Id $Forward.Id -ErrorAction SilentlyContinue
+        }
     }
 }
 
@@ -189,114 +331,16 @@ switch ($Command) {
         Write-Host "Encrypted private key stored outside the repository: $PrivateKeyPath"
         Write-Host "Public verification key created: $PublicKeyPath"
     }
-    'GeneratePayment' {
-        Assert-Tools
-        foreach ($Required in @($PrivateKeyPath, $PasswordPath, $PublicKeyPath)) {
-            if (-not (Test-Path -LiteralPath $Required -PathType Leaf)) {
-                throw "Signing material missing: $Required. Run InitializeLabKey."
-            }
-        }
-        $DirtyPaymentSource = & git -C $ProjectRoot status --porcelain -- `
-            'range/applications/payment-service'
-        if ($DirtyPaymentSource) {
-            throw 'Commit or remove payment build-context changes before generating signed evidence.'
-        }
-        $ImageValue = & docker image inspect $Image | ConvertFrom-Json
-        if ($LASTEXITCODE -ne 0 -or -not $ImageValue) { throw "Docker image not found: $Image" }
-        $ImageBuildDigest = [string]$ImageValue[0].Id
-        $ImageRevision = [string]$ImageValue[0].Config.Labels.'org.opencontainers.image.revision'
-        if ($ImageRevision -notmatch '^[0-9a-f]{40}$') {
-            throw "Image revision label is not a full Git commit: $ImageRevision"
-        }
-        & git -C $ProjectRoot cat-file -e "${ImageRevision}^{commit}"
-        if ($LASTEXITCODE -ne 0) { throw "Image revision is not present in this repository: $ImageRevision" }
-        $LiveDigest = Get-LivePaymentDigest
-        New-Item -ItemType Directory -Force -Path $EvidenceRoot | Out-Null
-        & $SyftPath $Image -o "spdx-json=$SbomPath"
-        if ($LASTEXITCODE -ne 0) { throw 'Syft SBOM generation failed.' }
-        $Sbom = Get-Content -LiteralPath $SbomPath -Raw | ConvertFrom-Json
-        $SbomHash = (Get-FileHash -LiteralPath $SbomPath -Algorithm SHA256).Hash.ToLowerInvariant()
-        $PublicKeyHash = Get-CanonicalTextSha256 -Path $PublicKeyPath
-        $Attestation = [ordered]@{
-            schemaVersion = '1.0'
-            evidenceType = 'https://vajramesh.dev/evidence/supply-chain/v1'
-            generatedAt = [DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
-            subject = [ordered]@{
-                name = 'vajramesh/payment-service'
-                imageTag = '0.5.0'
-                imageBuildDigest = $ImageBuildDigest
-                imageRuntimeDigest = $LiveDigest
-                namespace = 'vajrarange'
-                service = 'payment-service'
-                serviceAccount = 'payment-service'
-            }
-            sbom = [ordered]@{
-                format = 'spdx-json'
-                file = Split-Path -Leaf $SbomPath
-                sha256 = $SbomHash
-                packageCount = @($Sbom.packages).Count
-                tool = [ordered]@{ name = 'syft'; version = $SyftVersion }
-            }
-            build = [ordered]@{
-                sourceRepository = 'git@github.com:lakshaywalia666/VajraMesh.git'
-                commit = $ImageRevision
-            }
-            signature = [ordered]@{
-                format = 'sigstore-bundle'
-                verifier = 'cosign-key'
-                publicKeySha256 = $PublicKeyHash
-            }
-        }
-        $Json = $Attestation | ConvertTo-Json -Depth 8
-        $CanonicalJson = ($Json -replace "`r`n", "`n").TrimEnd("`r", "`n") + "`n"
-        [IO.File]::WriteAllText($AttestationPath, $CanonicalJson, [Text.UTF8Encoding]::new($false))
-        $PlainPassword = Get-LabSigningPassword
-        try {
-            $env:COSIGN_PASSWORD = $PlainPassword
-            & $CosignPath sign-blob --yes --key $PrivateKeyPath --bundle $BundlePath $AttestationPath
-            if ($LASTEXITCODE -ne 0) { throw 'Cosign evidence signing failed.' }
-        } finally {
-            Remove-Item Env:COSIGN_PASSWORD -ErrorAction SilentlyContinue
-            Remove-Variable PlainPassword -ErrorAction SilentlyContinue
-        }
-        Invoke-Verification -LiveDigest $LiveDigest | ConvertTo-Json -Depth 8
-    }
+    'GeneratePayment' { Invoke-Generation }
+    'GenerateControlPlane' { Invoke-Generation }
     'VerifyPayment' {
-        $LiveDigest = Get-LivePaymentDigest
+        $LiveDigest = Get-LiveImageDigest
         Invoke-Verification -LiveDigest $LiveDigest | ConvertTo-Json -Depth 8
     }
-    'VerifyAndEmitPayment' {
-        $LiveDigest = Get-LivePaymentDigest
-        $Event = Invoke-Verification -LiveDigest $LiveDigest
-        $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
-        $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajramesh-system', 'port-forward', 'service/vajramesh-control-plane', '18080:8080')
-        $Forward = Start-Process -FilePath $Kubectl -ArgumentList $Arguments -WindowStyle Hidden -PassThru
-        try {
-            $Ready = $false
-            foreach ($Attempt in 1..30) {
-                try {
-                    Invoke-RestMethod -Uri 'http://127.0.0.1:18080/health' -TimeoutSec 1 | Out-Null
-                    $Ready = $true
-                    break
-                } catch { Start-Sleep -Milliseconds 300 }
-            }
-            if (-not $Ready) { throw 'Control-plane port-forward did not become ready.' }
-            $Result = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:18080/api/v1/events' `
-                -ContentType 'application/json' -Body ($Event | ConvertTo-Json -Depth 8)
-            [ordered]@{
-                event = $Event.event_id
-                incident = $Result.incident_id
-                imageDigest = $Event.image_digest
-                signatureVerified = $Event.attributes.signature_verified
-                sbomVerified = $Event.attributes.sbom_verified
-                packageCount = $Event.attributes.package_count
-                duplicate = $Result.duplicate
-            } | ConvertTo-Json
-        } finally {
-            if ($Forward -and -not $Forward.HasExited) {
-                Stop-Process -Id $Forward.Id
-                Wait-Process -Id $Forward.Id -ErrorAction SilentlyContinue
-            }
-        }
+    'VerifyControlPlane' {
+        $LiveDigest = Get-LiveImageDigest
+        Invoke-Verification -LiveDigest $LiveDigest | ConvertTo-Json -Depth 8
     }
+    'VerifyAndEmitPayment' { Invoke-Emission }
+    'VerifyAndEmitControlPlane' { Invoke-Emission }
 }

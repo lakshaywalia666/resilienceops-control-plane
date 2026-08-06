@@ -19,8 +19,9 @@ the evidence standard.
 
 ## Decision
 
-The first supply-chain slice covers `vajramesh/payment-service:0.5.0` and uses
-an offline signed evidence envelope:
+The implemented supply-chain slice covers `vajramesh/payment-service:0.5.0`
+and `vajramesh/control-plane:0.5.0`. Each image uses an offline signed evidence
+envelope:
 
 1. The image carries OCI source, revision, and version labels.
 2. Syft `1.50.0` produces an SPDX JSON SBOM from the local Docker image.
@@ -47,8 +48,8 @@ only to read the ready pod's reported image ID.
   registry credential, or a continuously running scanner.
 - The signed envelope makes the relationship between the SBOM, build revision,
   and actually running image explicit.
-- CI can verify the committed evidence with the public key and a pinned Cosign
-  binary, but cannot independently query the private gateway.
+- CI verifies every committed application evidence set with the public key and
+  a pinned Cosign binary, but cannot independently query the private gateway.
 - This is a lab-mode signed attestation, not a registry-native OCI signature,
   transparency-log proof, admission policy, or production KMS design.
 - When VajraMesh adopts a required registry, the same evidence contract can

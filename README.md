@@ -80,7 +80,7 @@ Default development cost is ₹0. AWS, GCP, Hostinger, and the L4 GPU are disabl
 
 ## Current status
 
-The M0/M1 incident spine is deployed on the gateway's single-node K3s cluster in the restricted `vajramesh-system` namespace with persistent storage, resource limits, and default-deny networking. M2 adds Helm packaging, fail-closed OPA evaluation, and a resource-capped Argo CD Core controller with manual synchronization. Its rollback drill recovered an unavailable-image release through policy, approval, a reviewed PR, reconciliation, and health/SLO verification without interrupting the service. M3 adds SPIRE-issued workload identities, one Falco modern-eBPF rule, and offline signed SBOM evidence for the payment workload. Runtime and supply-chain observations become canonical evidence only after their pod identity, signature, SBOM hash, source revision, and live image digest are independently verified. The boundaries are intentional: PostgreSQL can replace SQLite, NATS can replace in-process ingestion, and trained/LLM models can replace deterministic ranking without changing the event or action contracts.
+The M0/M1 incident spine is deployed on the gateway's single-node K3s cluster in the restricted `vajramesh-system` namespace with persistent storage, resource limits, and default-deny networking. M2 adds Helm packaging, fail-closed OPA evaluation, and a resource-capped Argo CD Core controller with manual synchronization. Its rollback drill recovered an unavailable-image release through policy, approval, a reviewed PR, reconciliation, and health/SLO verification without interrupting the service. M3 adds SPIRE-issued workload identities, one Falco modern-eBPF rule, and offline signed SBOM evidence for the payment workload and control plane. Runtime and supply-chain observations become canonical evidence only after their pod identity, signature, SBOM hash, source revision, and live image digest are independently verified. The boundaries are intentional: PostgreSQL can replace SQLite, NATS can replace in-process ingestion, and trained/LLM models can replace deterministic ranking without changing the event or action contracts.
 
 Gateway operations:
 
@@ -91,6 +91,7 @@ Gateway operations:
 ./scripts/image.ps1 BuildAndLoadAdapter
 ./scripts/image.ps1 BuildAndLoadPayment
 ./scripts/image.ps1 BuildAndLoadFalcoAdapter
+./scripts/supply-chain.ps1 VerifyControlPlane
 ./scripts/cluster.ps1 DeployOtelPipeline
 ./scripts/cluster.ps1 DeployPayment
 ./scripts/cluster.ps1 TestHealthySlo

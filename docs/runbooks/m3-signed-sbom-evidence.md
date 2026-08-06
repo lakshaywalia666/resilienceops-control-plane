@@ -3,8 +3,8 @@
 ## Scope
 
 This runbook creates and verifies offline supply-chain evidence for the payment
-service only. It does not create a registry, upload an image, expose the
-gateway, scan user data, or use paid cloud resources.
+service and control plane. It does not create a registry, upload an image,
+expose the gateway, scan user data, or use paid cloud resources.
 
 The encrypted private key is stored below
 `%USERPROFILE%\.vajramesh\credentials\supply-chain` and must never be copied
@@ -25,18 +25,22 @@ hard-coded SHA-256 values before using them.
 
 ## Build and deploy the exact revision
 
-The payment build context must be clean so the image's OCI revision label
+The selected build context must be clean so the image's OCI revision label
 identifies all of its source content. Evidence files and unrelated runbook
 changes may be generated after that image revision.
 
 ```powershell
 ./scripts/image.ps1 BuildAndLoadPayment
 ./scripts/cluster.ps1 DeployPayment
+
+./scripts/backup.ps1 CreateAndVerify
+./scripts/image.ps1 BuildAndLoad
+./scripts/cluster.ps1 DeployControlPlane
 ```
 
-Confirm the payment rollout is ready before generating evidence. The generator
-will refuse an image whose revision label differs from `git rev-parse HEAD` or
-a live pod that is not running version `0.5.0`.
+Confirm the selected rollout is ready before generating evidence. The
+generator will refuse an image whose revision label is not a full commit in
+the repository or a live pod that is not running the configured version.
 
 ## Generate, verify, and ingest
 
@@ -44,6 +48,10 @@ a live pod that is not running version `0.5.0`.
 ./scripts/supply-chain.ps1 GeneratePayment
 ./scripts/supply-chain.ps1 VerifyPayment
 ./scripts/supply-chain.ps1 VerifyAndEmitPayment
+
+./scripts/supply-chain.ps1 GenerateControlPlane
+./scripts/supply-chain.ps1 VerifyControlPlane
+./scripts/supply-chain.ps1 VerifyAndEmitControlPlane
 ```
 
 The evidence directory contains:
@@ -72,8 +80,9 @@ revision, redeploy, and generate a new signed versioned evidence set.
 ## GitOps handoff
 
 After CI and review, merge the evidence and version change, then manually sync
-`vajramesh-workloads`. Confirm all Argo CD applications remain `Synced` and
-`Healthy`, rerun `VerifyAndEmitPayment`, and finish with the healthy SLO test.
+the affected `vajramesh-workloads` or `vajramesh-control-plane` application.
+Confirm all Argo CD applications remain `Synced` and `Healthy`, rerun the
+matching `VerifyAndEmit` command, and finish with the healthy SLO test.
 
 ## Key boundary
 

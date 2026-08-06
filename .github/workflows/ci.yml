@@ -60,7 +60,7 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}/agents/supply-chain-verifier
         run: python -m unittest discover -s agents/supply-chain-verifier/tests -v
 
-      - name: Verify signed payment evidence
+      - name: Verify signed application evidence
         env:
           PYTHONPATH: ${{ github.workspace }}/agents/supply-chain-verifier
         run: |
@@ -73,6 +73,12 @@ jobs:
             --attestation evidence/supply-chain/payment-service/0.5.0/payment-service-0.5.0.attestation.json \
             --sbom evidence/supply-chain/payment-service/0.5.0/payment-service-0.5.0.spdx.json \
             --bundle evidence/supply-chain/payment-service/0.5.0/payment-service-0.5.0.sigstore.json \
+            --public-key infrastructure/security/supply-chain-lab.pub \
+            --cosign /tmp/cosign
+          python -m supply_chain_verifier \
+            --attestation evidence/supply-chain/control-plane/0.5.0/control-plane-0.5.0.attestation.json \
+            --sbom evidence/supply-chain/control-plane/0.5.0/control-plane-0.5.0.spdx.json \
+            --bundle evidence/supply-chain/control-plane/0.5.0/control-plane-0.5.0.sigstore.json \
             --public-key infrastructure/security/supply-chain-lab.pub \
             --cosign /tmp/cosign
 

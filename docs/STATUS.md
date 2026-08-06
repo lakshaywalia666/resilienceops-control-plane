@@ -15,7 +15,7 @@ Updated: 2026-08-06
 
 ## Live application
 
-- `vajramesh/control-plane:0.4.0`
+- `vajramesh/control-plane:0.5.0`
 - One restricted, non-root replica
 - Remediation policy evaluated by digest-pinned OPA `1.17.0`; adapter errors deny requests
 - 100m CPU / 128 MiB request; 500m CPU / 256 MiB limit
@@ -60,11 +60,12 @@ Updated: 2026-08-06
 
 ## Live M3 supply-chain evidence
 
-- Payment image carries OCI source, version, and full Git revision labels
-- Syft `1.50.0` generated a 127-package SPDX JSON SBOM
-- Cosign `3.1.3` signed an offline evidence envelope with an encrypted lab key stored outside the repository
-- Signed evidence binds commit `b06dfd67753ba206ecebd8a1ed90cecdf42c7d46`, the Docker image identifier, live K3s image ID, SBOM SHA-256, package count, and public-key SHA-256
-- Live verification produced `evt_supply_b6f0320d4834bd7d1023` and low-severity evidence incident `inc_d3618ee5c5df`
+- Payment and control-plane images carry OCI source, version, and full Git revision labels
+- Syft `1.50.0` generated 127-package payment and 104-package control-plane SPDX JSON SBOMs
+- Cosign `3.1.3` signed separate offline evidence envelopes with an encrypted lab key stored outside the repository
+- Payment evidence binds commit `b06dfd67753ba206ecebd8a1ed90cecdf42c7d46`; control-plane evidence binds commit `9404e32b589b3f363a179898e03f9ad1f5a4300a`
+- Each envelope binds the Docker image identifier, live K3s image ID, SBOM SHA-256, package count, and canonical public-key SHA-256
+- Control-plane verification produced `evt_supply_65c3e96bfee1791cf6b6` and low-severity evidence incident `inc_a1144c49e361`; payment evidence remains `evt_supply_b6f0320d4834bd7d1023`
 - Signature, public key, SBOM structure/hash, package count, and live image ID all fail closed on mismatch
 - No registry, paid cloud service, Kubernetes permission, or continuously running scanner was added
 
@@ -80,4 +81,4 @@ Updated: 2026-08-06
 
 ## Next milestone
 
-The payment supply-chain slice is complete. Extend the same signed, digest-bound evidence to the control-plane and first-party adapters before deciding whether a registry-backed signature and admission policy are justified. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, Tempo, cloud resources, and GPU time on demand until the working path demonstrates a concrete need.
+The payment and control-plane supply-chain evidence is complete. Extend the same signed, digest-bound evidence to the two first-party adapters before deciding whether a registry-backed signature and admission policy are justified. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, Tempo, cloud resources, and GPU time on demand until the working path demonstrates a concrete need.

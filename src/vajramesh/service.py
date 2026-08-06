@@ -2,17 +2,18 @@ from __future__ import annotations
 
 from typing import Any
 
-from .engine import IncidentEngine, PolicyEngine, RootCauseRanker
+from .engine import IncidentEngine, RootCauseRanker
 from .models import ActionRequest, Event
+from .policy import PolicyEvaluator, policy_from_environment
 from .store import Store
 
 
 class VajraMeshService:
-    def __init__(self, store: Store) -> None:
+    def __init__(self, store: Store, policy: PolicyEvaluator | None = None) -> None:
         self.store = store
         self.incidents = IncidentEngine()
         self.ranker = RootCauseRanker()
-        self.policy = PolicyEngine()
+        self.policy = policy or policy_from_environment()
 
     def ingest(self, payload: dict[str, Any]) -> dict[str, Any]:
         with self.store.serialized():

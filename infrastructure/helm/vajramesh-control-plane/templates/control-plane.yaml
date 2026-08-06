@@ -1,33 +1,12 @@
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: control-plane
-  namespace: vajramesh-system
-automountServiceAccountToken: false
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: control-plane-data
-  namespace: vajramesh-system
-spec:
-  accessModes:
-    - ReadWriteOnce
-  storageClassName: local-path
-  resources:
-    requests:
-      storage: 1Gi
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: control-plane
-  namespace: vajramesh-system
+  namespace: {{ .Release.Namespace }}
   labels:
-    app.kubernetes.io/name: vajramesh-control-plane
-    app.kubernetes.io/part-of: vajramesh
+    {{- include "vajramesh.controlPlaneLabels" . | nindent 4 }}
 spec:
-  replicas: 1
+  replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
       app.kubernetes.io/name: vajramesh-control-plane
@@ -48,8 +27,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: api
-          image: vajramesh/control-plane:0.2.0
-          imagePullPolicy: IfNotPresent
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
           args:
             - python
             - -m
@@ -60,21 +39,18 @@ spec:
             - --host
             - 0.0.0.0
             - --port
-            - "8080"
+            - {{ .Values.service.port | quote }}
           env:
             - name: PYTHONPATH
               value: /app/src
+            - name: VAJRAMESH_OPA_URL
+              value: http://vajramesh-opa:8181/v1/data/vajramesh/remediation/decision
           ports:
             - name: http
-              containerPort: 8080
+              containerPort: {{ .Values.service.port }}
               protocol: TCP
           resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
-            limits:
-              cpu: 500m
-              memory: 256Mi
+            {{- toYaml .Values.resources | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -111,34 +87,14 @@ apiVersion: v1
 kind: Service
 metadata:
   name: vajramesh-control-plane
-  namespace: vajramesh-system
+  namespace: {{ .Release.Namespace }}
   labels:
-    app.kubernetes.io/name: vajramesh-control-plane
+    {{- include "vajramesh.controlPlaneLabels" . | nindent 4 }}
 spec:
   selector:
     app.kubernetes.io/name: vajramesh-control-plane
   ports:
     - name: http
-      port: 8080
+      port: {{ .Values.service.port }}
       targetPort: http
       protocol: TCP
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: control-plane-ingress
-  namespace: vajramesh-system
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: vajramesh-control-plane
-  policyTypes:
-    - Ingress
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: vajramesh-system
-      ports:
-        - protocol: TCP
-          port: 8080

@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-08-05
+Updated: 2026-08-06
 
 ## Live gateway
 
@@ -14,8 +14,9 @@ Updated: 2026-08-05
 
 ## Live application
 
-- `vajramesh/control-plane:0.2.0`
+- `vajramesh/control-plane:0.3.0`
 - One restricted, non-root replica
+- Remediation policy evaluated by digest-pinned OPA `1.17.0`; adapter errors deny requests
 - 100m CPU / 128 MiB request; 500m CPU / 256 MiB limit
 - 1 GiB persistent local-path volume
 - ClusterIP only; accessed through authenticated Kubernetes port-forward
@@ -35,8 +36,15 @@ Updated: 2026-08-05
 - Controlled bad-release verification produces two tagged span events and two evaluator-generated metric events on one trace
 - `payment-service` ranks above the downstream PostgreSQL symptom
 - Real evidence completes policy review, lab approval, GitOps proposal, and recovery verification
-- All services are private `ClusterIP`; the four application and telemetry pods use about 100 MiB combined
+- All services are private `ClusterIP`; the application and telemetry footprint remains within the gateway budget
+
+## Live GitOps controller
+
+- Argo CD Core `v3.4.2`; API server, UI, and SSO intentionally omitted
+- Four healthy controller pods use about 65 MiB combined at idle
+- Repository-scoped read-only SSH deploy key; no personal access token
+- Application synchronization is manual and restricted to `vajramesh-system`
 
 ## Next milestone
 
-Publish the clean local history after repository visibility is chosen, then add lightweight CI. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until the working path demonstrates a concrete need for each component.
+The private repository and least-privilege CI are live. The Helm-packaged control plane, digest-pinned OPA policy service, fail-closed adapter, Kubernetes server-side dry-run, and Argo CD Core controller are live on the gateway. Merge the declarative M2 configuration, create the manual-sync application, and demonstrate one reviewed rollback pull request followed by health/SLO verification. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until the working path demonstrates a concrete need for each component.

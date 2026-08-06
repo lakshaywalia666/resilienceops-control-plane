@@ -8,6 +8,18 @@ $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $Kubeconfig = Join-Path $env:USERPROFILE '.vajramesh\kubeconfigs\gateway.yaml'
 
+function Get-HelmPath {
+    $CommandInfo = Get-Command helm -ErrorAction SilentlyContinue
+    if ($CommandInfo) {
+        return $CommandInfo.Source
+    }
+    $Bundled = Join-Path $env:USERPROFILE '.vajramesh\tools\helm\4.2.0\windows-amd64\helm.exe'
+    if (Test-Path -LiteralPath $Bundled) {
+        return $Bundled
+    }
+    throw 'Helm 4.2.0 was not found on PATH or in the VajraMesh tools directory.'
+}
+
 if (-not (Test-Path -LiteralPath $Kubeconfig)) {
     throw "Gateway kubeconfig not found: $Kubeconfig. Run ./scripts/gateway.ps1 FetchKubeconfig first."
 }
@@ -25,8 +37,13 @@ switch ($Command) {
         }
     }
     'DeployControlPlane' {
-        $Manifest = Join-Path $ProjectRoot 'infrastructure\kubernetes\apps\control-plane\deployment.yaml'
-        & kubectl --kubeconfig $Kubeconfig apply -f $Manifest
+        $Helm = Get-HelmPath
+        $Chart = Join-Path $ProjectRoot 'infrastructure\helm\vajramesh-control-plane'
+        & $Helm template vajramesh-control-plane $Chart --namespace vajramesh-system | `
+            & kubectl --kubeconfig $Kubeconfig apply -f -
+        if ($LASTEXITCODE -eq 0) {
+            & kubectl --kubeconfig $Kubeconfig -n vajramesh-system rollout status deployment/vajramesh-opa --timeout=180s
+        }
         if ($LASTEXITCODE -eq 0) {
             & kubectl --kubeconfig $Kubeconfig -n vajramesh-system rollout status deployment/control-plane --timeout=180s
         }

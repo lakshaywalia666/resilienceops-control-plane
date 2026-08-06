@@ -67,7 +67,7 @@ tests/               unit and vertical-path tests
 contracts/           canonical JSON contracts
 docs/architecture/   architecture decisions
 docs/plans/          phased roadmap and resource placement
-infrastructure/      future deployment adapters
+infrastructure/      Kubernetes, Helm, OPA, and Argo CD delivery assets
 portal/              future developer portal
 ai/                  future model services
 agents/              future cluster and sensor agents
@@ -80,7 +80,7 @@ Default development cost is ₹0. AWS, GCP, Hostinger, and the L4 GPU are disabl
 
 ## Current status
 
-M0 is a modular monolith using SQLite and deterministic evidence scoring. It is deployed on the gateway's single-node K3s cluster in the restricted `vajramesh-system` namespace with persistent storage, resource limits, and default-deny networking. The boundaries are intentional: PostgreSQL can replace SQLite, NATS can replace in-process ingestion, and trained/LLM models can replace deterministic ranking without changing the event or action contracts.
+The M0/M1 incident spine is deployed on the gateway's single-node K3s cluster in the restricted `vajramesh-system` namespace with persistent storage, resource limits, and default-deny networking. M2 adds Helm packaging, fail-closed OPA evaluation, and a resource-capped Argo CD Core controller with manual synchronization. The boundaries are intentional: PostgreSQL can replace SQLite, NATS can replace in-process ingestion, and trained/LLM models can replace deterministic ranking without changing the event or action contracts.
 
 Gateway operations:
 
@@ -95,4 +95,8 @@ Gateway operations:
 ./scripts/cluster.ps1 TestHealthySlo
 ./scripts/cluster.ps1 TestPaymentIncident
 ./scripts/backup.ps1 CreateAndVerify
+./scripts/gitops.ps1 Validate
+./scripts/gitops.ps1 Status
 ```
+
+The gateway release is packaged in `infrastructure/helm/vajramesh-control-plane`. OPA evaluates every configured remediation request and fails closed; Argo CD Core observes the private repository but does not synchronize changes automatically. See [the private-repository runbook](docs/runbooks/argocd-private-repository.md).

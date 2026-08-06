@@ -23,7 +23,7 @@ class SupplyChainVerificationTests(unittest.TestCase):
             encoding="utf-8",
         )
         self.bundle.write_text("{}", encoding="utf-8")
-        self.public_key.write_text("public key", encoding="utf-8")
+        self.public_key.write_text("public\nkey\n", encoding="utf-8")
         self.cosign.write_text("binary", encoding="utf-8")
         self.runtime_digest = "sha256:" + "a" * 64
         self.value = {
@@ -53,7 +53,7 @@ class SupplyChainVerificationTests(unittest.TestCase):
             "signature": {
                 "format": "sigstore-bundle",
                 "verifier": "cosign-key",
-                "publicKeySha256": self._sha256(self.public_key),
+                "publicKeySha256": self._canonical_text_sha256(self.public_key),
             },
         }
         self._write_attestation()
@@ -66,6 +66,14 @@ class SupplyChainVerificationTests(unittest.TestCase):
         import hashlib
 
         return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    @staticmethod
+    def _canonical_text_sha256(path: Path) -> str:
+        import hashlib
+
+        value = path.read_text(encoding="utf-8")
+        canonical = value.replace("\r\n", "\n").replace("\r", "\n")
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
     def _write_attestation(self) -> None:
         self.attestation.write_text(json.dumps(self.value), encoding="utf-8")
@@ -111,6 +119,11 @@ class SupplyChainVerificationTests(unittest.TestCase):
                 cosign_path=self.cosign,
                 runner=failed_runner,
             )
+
+    def test_public_key_digest_is_portable_across_line_endings(self) -> None:
+        self.public_key.write_bytes(b"public\r\nkey\r\n")
+        event = self._verify()
+        self.assertTrue(event["attributes"]["signature_verified"])
 
     def test_sbom_basename_must_match_signed_value(self) -> None:
         self.value["sbom"]["file"] = "../payment.spdx.json"

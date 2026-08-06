@@ -39,6 +39,15 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _canonical_text_sha256(path: Path) -> str:
+    try:
+        value = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise VerificationError(f"unable to read evidence file: {path.name}") from exc
+    canonical = value.replace("\r\n", "\n").replace("\r", "\n")
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def _required_object(value: dict[str, Any], key: str) -> dict[str, Any]:
     nested = value.get(key)
     if not isinstance(nested, dict):
@@ -149,7 +158,7 @@ def verify_evidence(
 
     if _sha256(sbom_path) != sbom["sha256"]:
         raise VerificationError("SBOM digest does not match the signed attestation")
-    if _sha256(public_key_path) != signature["publicKeySha256"]:
+    if _canonical_text_sha256(public_key_path) != signature["publicKeySha256"]:
         raise VerificationError("public key digest does not match the signed attestation")
 
     sbom_value = _read_json(sbom_path)

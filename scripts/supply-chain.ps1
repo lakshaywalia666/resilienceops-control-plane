@@ -63,6 +63,20 @@ function Get-LabSigningPassword {
     return [Net.NetworkCredential]::new('', $SecurePassword).Password
 }
 
+function Get-CanonicalTextSha256 {
+    param([Parameter(Mandatory)][string]$Path)
+
+    $Value = [IO.File]::ReadAllText($Path, [Text.Encoding]::UTF8)
+    $Canonical = ($Value -replace "`r`n", "`n") -replace "`r", "`n"
+    $Bytes = [Text.UTF8Encoding]::new($false).GetBytes($Canonical)
+    $Hasher = [Security.Cryptography.SHA256]::Create()
+    try {
+        return -join ($Hasher.ComputeHash($Bytes) | ForEach-Object { $_.ToString('x2') })
+    } finally {
+        $Hasher.Dispose()
+    }
+}
+
 function Get-LivePaymentDigest {
     if (-not (Test-Path -LiteralPath $Kubeconfig -PathType Leaf)) {
         throw "Gateway kubeconfig not found: $Kubeconfig"
@@ -202,7 +216,7 @@ switch ($Command) {
         if ($LASTEXITCODE -ne 0) { throw 'Syft SBOM generation failed.' }
         $Sbom = Get-Content -LiteralPath $SbomPath -Raw | ConvertFrom-Json
         $SbomHash = (Get-FileHash -LiteralPath $SbomPath -Algorithm SHA256).Hash.ToLowerInvariant()
-        $PublicKeyHash = (Get-FileHash -LiteralPath $PublicKeyPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        $PublicKeyHash = Get-CanonicalTextSha256 -Path $PublicKeyPath
         $Attestation = [ordered]@{
             schemaVersion = '1.0'
             evidenceType = 'https://vajramesh.dev/evidence/supply-chain/v1'

@@ -56,7 +56,7 @@ Working increments achieved: SPIRE issues scoped service-account identities, the
 
 Exit: loss of one simulated cluster produces a correctly predicted and measured blast radius.
 
-Current increment achieved: control plane `0.6.0` persists canonical topology nodes and time-stamped relationships in SQLite, rejects stale or incomplete observations, and returns deterministic shortest impact paths using explicit failure-propagation direction. The live gateway graph contains seven nodes and seven edges; a bounded gateway-loss query identifies four services and the checkout journey. Next, compare this prediction with one controlled local failure before creating a second logical cluster.
+Current increment achieved: control plane `0.7.0` persists canonical topology nodes and time-stamped relationships in SQLite, rejects stale or incomplete observations, and returns deterministic shortest impact paths using explicit failure-propagation direction. The live gateway graph contains seven nodes and seven edges. A bounded payment outage reached zero ready endpoints, produced identical predicted and observed checkout impact, persisted accuracy, precision, recall, and F1 of `1.0`, restored the workload, and passed a healthy checkout. Next, create a second lightweight local logical cluster and repeat the measurement across that boundary.
 
 ## M5 — evaluated AI assistance
 

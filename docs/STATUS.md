@@ -15,7 +15,7 @@ Updated: 2026-08-06
 
 ## Live application
 
-- `vajramesh/control-plane:0.6.0`
+- `vajramesh/control-plane:0.7.0`
 - One restricted, non-root replica
 - Remediation policy evaluated by digest-pinned OPA `1.17.0`; adapter errors deny requests
 - 100m CPU / 128 MiB request; 500m CPU / 256 MiB limit
@@ -56,16 +56,16 @@ Updated: 2026-08-06
 - Adapter verifies the immutable pod UID and derives identity from the Kubernetes service account before ingestion
 - Repeated Falco delivery is idempotent; a Kubernetes-verified identity contributes a bounded ranking bonus
 - Controlled decoy read created incident `inc_0831ca2e3a25` with `runtime-probe` ranked first at `0.99`
-- Measured node usage after deployment: about 214m CPU and 1.87 GiB memory total (2% CPU, 12% memory)
+- Measured node usage after deployment: about 207m CPU and 1.86 GiB memory total (2% CPU, 12% memory)
 
 ## Live M3 supply-chain evidence
 
 - All four first-party images carry OCI source, version, and full Git revision labels
 - Syft `1.50.0` generated SPDX JSON SBOMs with 127 payment, 104 control-plane, 106 OpenTelemetry-adapter, and 104 Falco-adapter packages
 - Cosign `3.1.3` signed separate offline evidence envelopes with an encrypted lab key stored outside the repository
-- Payment evidence binds commit `b06dfd67753ba206ecebd8a1ed90cecdf42c7d46`; current control-plane evidence binds commit `9dea1a3bcffd67cc230a171735d012da098c4b4e`; both adapter sets bind commit `79e5da92c6cc569e946eae633a870e1a263f92ff`
+- Payment evidence binds commit `b06dfd67753ba206ecebd8a1ed90cecdf42c7d46`; current control-plane evidence binds commit `2b98b4aaa137e0ae586101e0f1f0fb9cec6950c1`; both adapter sets bind commit `79e5da92c6cc569e946eae633a870e1a263f92ff`
 - Each envelope binds the Docker image identifier, live K3s image ID, SBOM SHA-256, package count, and canonical public-key SHA-256
-- Control-plane `0.6.0` verification produced `evt_supply_3dfe13edf87a2e13fa4e` and incident `inc_5012ae1ac4db`; payment evidence remains `evt_supply_b6f0320d4834bd7d1023`
+- Control-plane `0.7.0` verification produced `evt_supply_ce1b5955bdc8f46c9ff1` and incident `inc_aaac357a292e`; payment evidence remains `evt_supply_b6f0320d4834bd7d1023`
 - OpenTelemetry-adapter verification produced `evt_supply_1d2673956440eecf06bb` and incident `inc_e75967cd9123`; Falco-adapter verification produced `evt_supply_cb3e5a6291c2d51eea7c` and incident `inc_7729054f0e43`
 - Signature, public key, SBOM structure/hash, package count, and live image ID all fail closed on mismatch
 - No registry, paid cloud service, Kubernetes permission, or continuously running scanner was added
@@ -78,7 +78,10 @@ Updated: 2026-08-06
 - Older observations cannot overwrite newer state; unknown edge endpoints roll back the complete observation
 - Cycle-safe breadth-first queries return deterministic shortest paths with a caller-bounded depth from 1 through 8
 - A two-hop gateway-loss query identified four affected services and the checkout journey
-- The post-migration backup restored with exactly seven topology nodes and seven topology edges
+- A bounded payment outage reached zero ready replicas and zero ready service endpoints, then restored the original ready replica through guaranteed cleanup
+- Evaluation `eval_044e63f318a9` recorded identical predicted and observed sets containing only the checkout journey, with accuracy, precision, recall, and F1 all equal to `1.0`
+- A healthy checkout after recovery was approved within its SLO and created zero new incidents
+- The post-migration backup restored with exactly seven topology nodes, seven topology edges, and one immutable evaluation
 - No graph database, additional service, credential, permission, cloud resource, or GPU time was added
 
 ## Verified rollback drill
@@ -93,4 +96,4 @@ Updated: 2026-08-06
 
 ## Next milestone
 
-Compare the digital twin's gateway-loss prediction with one controlled local failure and persist an accuracy result. Add a second local logical cluster only after that baseline is trustworthy. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, Tempo, cloud resources, and GPU time on demand until the working path demonstrates a concrete need.
+Add a second lightweight local logical cluster, observe it through the same validated contract, and repeat the prediction-versus-observation measurement. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, Tempo, cloud resources, and GPU time on demand until the working path demonstrates a concrete need.

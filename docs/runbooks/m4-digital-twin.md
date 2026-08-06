@@ -1,10 +1,11 @@
-# M4 digital-twin foundation runbook
+# M4 digital-twin and blast-radius evaluation runbook
 
 ## Scope
 
-This runbook verifies the local persisted topology and deterministic
-blast-radius baseline. It does not create a second cluster, contact a cloud
-provider, or treat a graph traversal as an AI prediction.
+This runbook verifies the local persisted topology, deterministic blast-radius
+baseline, and one controlled prediction-versus-observation experiment. It does
+not create a second cluster, contact a cloud provider, or treat a graph
+traversal as an AI prediction.
 
 ## Deploy
 
@@ -32,14 +33,36 @@ The API endpoints are:
 - `POST /api/v1/topology` to transactionally upsert observed nodes and edges;
 - `GET /api/v1/topology` to read the current graph; and
 - `GET /api/v1/topology/blast-radius?node_id=...&max_depth=...` to return
-  deterministic shortest impact paths.
+  deterministic shortest impact paths;
+- `POST /api/v1/topology/evaluations` to have the server recompute a prediction
+  and persist its comparison with observed affected nodes; and
+- `GET /api/v1/topology/evaluations` to list immutable evaluation evidence.
 
 `max_depth` must be between 1 and 8. Older observations never overwrite newer
 topology. Edges referencing unknown nodes reject the complete transaction.
 
+## Run the bounded payment outage
+
+```powershell
+./scripts/cluster.ps1 TestBlastRadiusExperiment
+./scripts/cluster.ps1 TestHealthySlo
+```
+
+The experiment first refreshes the topology, verifies that a payment-service
+outage predicts only `journey:checkout`, records the payment deployment's
+original replica count, and scales it to zero. It requires both zero ready
+replicas and zero ready EndpointSlice endpoints before submitting the observed
+checkout impact. The server persists Jaccard accuracy, precision, recall, F1,
+exact match, and mismatch sets.
+
+The original replica count is restored in a `finally` cleanup path and rollout
+recovery must succeed before the command returns. If the command reports a
+critical restoration failure, stop further experiments and recover the
+payment deployment directly from its reviewed manifest.
+
 ## Verification boundary
 
-This result is a deterministic baseline. Do not present it as learned causal
-inference. The next M4 increment should observe a controlled local failure,
-compare predicted and actual affected nodes, and record an accuracy score before
-adding a second cluster or graph database.
+This result remains a deterministic baseline. Do not present it as learned
+causal inference. A second logical cluster should be added only after the
+single-cluster evaluation is repeatable and its persisted evidence restores
+correctly from backup.

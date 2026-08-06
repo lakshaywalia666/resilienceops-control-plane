@@ -62,7 +62,7 @@
         "target": { "$ref": "#/$defs/resourceId" },
         "relationship": { "$ref": "#/$defs/typeName" },
         "impact_direction": {
-          "enum": ["source_to_target", "target_to_source", "bidirectional"]
+          "enum": ["none", "source_to_target", "target_to_source", "bidirectional"]
         },
         "observed_at": { "type": "string", "format": "date-time" },
         "attributes": { "$ref": "#/$defs/attributes" }

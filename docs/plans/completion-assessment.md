@@ -13,9 +13,9 @@ number of installed tools.
 - M2 local GitOps and policy: complete for the single-cluster lab.
 - M3 identity, runtime, and supply chain: complete for all first-party images
   and the focused VajraRange scenario.
-- M4 multi-cluster digital twin: started. Persisted topology, temporal
-  observations, and deterministic blast-radius queries are live; a second
-  logical cluster, automatic discovery, and prediction scoring remain.
+- M4 multi-cluster digital twin: active. Persisted topology, temporal
+  observations, deterministic blast-radius queries, and one scored controlled
+  failure are live; a second logical cluster and automatic discovery remain.
 - M5 evaluated AI assistance: the safe action boundary and deterministic
   fallback exist, but retrieval, language-model evaluation, and adversarial
   prompt tests remain.
@@ -30,7 +30,6 @@ because placeholders or architecture documents are not running proof.
 
 ## Next proof point
 
-Run one controlled local failure against the digital twin, compare predicted
-and observed affected nodes, and persist an accuracy result. Add a second local
-logical cluster only after that measurement is trustworthy. AWS, GCP, and GPU
-experiments remain unnecessary for this step.
+Add a second lightweight local logical cluster and repeat the same persisted
+prediction-versus-observation measurement across the new boundary. AWS, GCP,
+and GPU experiments remain unnecessary for this step.

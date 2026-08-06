@@ -23,9 +23,10 @@ database:
    target, making repeated observations idempotent.
 3. Every node and edge records a normalized UTC observation time. Older
    observations are counted but cannot overwrite newer state.
-4. Each edge explicitly declares failure propagation as `source_to_target`,
-   `target_to_source`, or `bidirectional`; relationship names alone never imply
-   impact.
+4. Each edge explicitly declares failure propagation as `none`,
+   `source_to_target`, `target_to_source`, or `bidirectional`; relationship
+   names alone never imply impact. `none` preserves observational relationships
+   such as telemetry emission without asserting failure propagation.
 5. Blast-radius queries use a deterministic breadth-first traversal, return
    shortest evidence paths, stop at a caller-bounded depth from 1 through 8,
    and terminate safely in cyclic graphs.

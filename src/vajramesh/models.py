@@ -198,8 +198,10 @@ class TopologyEdge:
             raise ValueError("topology edges cannot reference the same source and target")
         if not TYPE_NAME.fullmatch(relationship):
             raise ValueError("relationship must be a lowercase type name")
-        if impact_direction not in {"source_to_target", "target_to_source", "bidirectional"}:
-            raise ValueError("impact_direction must be source_to_target, target_to_source, or bidirectional")
+        if impact_direction not in {"none", "source_to_target", "target_to_source", "bidirectional"}:
+            raise ValueError(
+                "impact_direction must be none, source_to_target, target_to_source, or bidirectional"
+            )
         identity = f"{source}\0{relationship}\0{target}".encode("utf-8")
         expected_edge_id = f"edge_{hashlib.sha256(identity).hexdigest()[:20]}"
         supplied_edge_id = value.get("edge_id")
@@ -217,3 +219,49 @@ class TopologyEdge:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+@dataclass(frozen=True)
+class BlastRadiusEvaluationRequest:
+    scenario: str
+    root_node_id: str
+    max_depth: int
+    observed_affected: list[str]
+    observed_at: str
+
+    @classmethod
+    def from_dict(cls, value: dict[str, Any]) -> "BlastRadiusEvaluationRequest":
+        if not isinstance(value, dict):
+            raise ValueError("blast-radius evaluation must be an object")
+        required = ("scenario", "root_node_id", "max_depth", "observed_affected", "observed_at")
+        missing = [key for key in required if key not in value]
+        if missing:
+            raise ValueError(f"missing evaluation fields: {', '.join(missing)}")
+        unknown = set(value) - set(required)
+        if unknown:
+            raise ValueError(f"unknown evaluation fields: {', '.join(sorted(unknown))}")
+        scenario = value["scenario"]
+        root_node_id = value["root_node_id"]
+        max_depth = value["max_depth"]
+        observed = value["observed_affected"]
+        if not isinstance(scenario, str) or not TYPE_NAME.fullmatch(scenario):
+            raise ValueError("scenario must be a lowercase type name")
+        if not isinstance(root_node_id, str) or not RESOURCE_ID.fullmatch(root_node_id):
+            raise ValueError("root_node_id must be a lowercase canonical resource identifier")
+        if isinstance(max_depth, bool) or not isinstance(max_depth, int) or not 1 <= max_depth <= 8:
+            raise ValueError("max_depth must be an integer between 1 and 8")
+        if not isinstance(observed, list) or len(observed) > 500:
+            raise ValueError("observed_affected must be an array containing at most 500 node identifiers")
+        if any(not isinstance(item, str) or not RESOURCE_ID.fullmatch(item) for item in observed):
+            raise ValueError("observed_affected must contain lowercase canonical resource identifiers")
+        if len(observed) != len(set(observed)):
+            raise ValueError("observed_affected must not contain duplicates")
+        if root_node_id in observed:
+            raise ValueError("observed_affected must not contain the root node")
+        return cls(
+            scenario=scenario,
+            root_node_id=root_node_id,
+            max_depth=max_depth,
+            observed_affected=sorted(observed),
+            observed_at=_validate_timestamp(value["observed_at"], "observed_at"),
+        )

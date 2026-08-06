@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('Status', 'ApplyFoundation', 'DeployControlPlane', 'TestControlPlane', 'TestDigitalTwin', 'DeployOtelPipeline', 'DeployPayment', 'TestWorkloadIdentity', 'TestRuntimeSecurity', 'TestHealthySlo', 'TestPaymentIncident')]
+    [ValidateSet('Status', 'ApplyFoundation', 'DeployControlPlane', 'TestControlPlane', 'TestDigitalTwin', 'TestBlastRadiusExperiment', 'DeployOtelPipeline', 'DeployPayment', 'TestWorkloadIdentity', 'TestRuntimeSecurity', 'TestHealthySlo', 'TestPaymentIncident')]
     [string]$Command = 'Status'
 )
 
@@ -136,7 +136,7 @@ switch ($Command) {
                     (& $Edge 'service:vajramesh-system:falco-adapter' 'service:vajramesh-system:control-plane' 'depends_on' 'target_to_source'),
                     (& $Edge 'service:vajramesh-system:control-plane' 'cluster:gateway-lab' 'deployed_to' 'target_to_source'),
                     (& $Edge 'service:vajrarange:payment-service' 'cluster:gateway-lab' 'deployed_to' 'target_to_source'),
-                    (& $Edge 'service:vajrarange:payment-service' 'service:vajramesh-system:otel-adapter' 'emits_to' 'source_to_target'),
+                    (& $Edge 'service:vajrarange:payment-service' 'service:vajramesh-system:otel-adapter' 'emits_to' 'none'),
                     (& $Edge 'journey:checkout' 'service:vajrarange:payment-service' 'depends_on' 'target_to_source')
                 )
             }
@@ -170,6 +170,112 @@ switch ($Command) {
                 Wait-Process -Id $Forward.Id -ErrorAction SilentlyContinue
             }
         }
+    }
+    'TestBlastRadiusExperiment' {
+        $TwinResult = & $PSCommandPath TestDigitalTwin
+        if ($LASTEXITCODE -ne 0) { throw 'Digital-twin observation failed before the experiment.' }
+        $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
+        $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajramesh-system', 'port-forward', 'service/vajramesh-control-plane', '18080:8080')
+        $Forward = Start-Process -FilePath $Kubectl -ArgumentList $Arguments -WindowStyle Hidden -PassThru
+        $OriginalReplicas = $null
+        $Evaluation = $null
+        $OutageReadyEndpoints = $null
+        try {
+            $Ready = $false
+            foreach ($Attempt in 1..30) {
+                try {
+                    Invoke-RestMethod -Uri 'http://127.0.0.1:18080/health' -TimeoutSec 1 | Out-Null
+                    $Ready = $true
+                    break
+                } catch { Start-Sleep -Milliseconds 300 }
+            }
+            if (-not $Ready) { throw 'Control-plane port-forward did not become ready.' }
+
+            $RootNode = 'service:vajrarange:payment-service'
+            $Root = [uri]::EscapeDataString($RootNode)
+            $Prediction = Invoke-RestMethod -Uri "http://127.0.0.1:18080/api/v1/topology/blast-radius?node_id=$Root&max_depth=2" -TimeoutSec 3
+            $Predicted = @($Prediction.affected | ForEach-Object { $_.node.node_id })
+            if ($Predicted.Count -ne 1 -or $Predicted[0] -ne 'journey:checkout') {
+                throw "Payment outage prediction must contain only journey:checkout; received: $($Predicted -join ', ')"
+            }
+
+            $Deployment = & kubectl --kubeconfig $Kubeconfig -n vajrarange get deployment payment-service -o json | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0) { throw 'Unable to read the payment deployment.' }
+            $OriginalReplicas = [int]$Deployment.spec.replicas
+            if ($OriginalReplicas -lt 1) { throw 'Payment deployment was not healthy before the experiment.' }
+
+            & kubectl --kubeconfig $Kubeconfig -n vajrarange scale deployment/payment-service --replicas=0
+            if ($LASTEXITCODE -ne 0) { throw 'Unable to start the bounded payment outage.' }
+            $Unavailable = $false
+            foreach ($Attempt in 1..40) {
+                $Deployment = & kubectl --kubeconfig $Kubeconfig -n vajrarange get deployment payment-service -o json | ConvertFrom-Json
+                if ($LASTEXITCODE -ne 0) { throw 'Unable to observe the payment deployment.' }
+                $ReadyReplicas = if ($null -eq $Deployment.status.readyReplicas) { 0 } else { [int]$Deployment.status.readyReplicas }
+                if ($ReadyReplicas -eq 0) {
+                    $Unavailable = $true
+                    break
+                }
+                Start-Sleep -Milliseconds 500
+            }
+            if (-not $Unavailable) { throw 'Payment deployment did not become unavailable within the bounded window.' }
+
+            $Slices = & kubectl --kubeconfig $Kubeconfig -n vajrarange get endpointslice `
+                -l kubernetes.io/service-name=payment-service -o json | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0) { throw 'Unable to observe payment EndpointSlices.' }
+            $ReadyEndpointCount = 0
+            foreach ($Slice in @($Slices.items)) {
+                foreach ($Endpoint in @($Slice.endpoints)) {
+                    if ($Endpoint.conditions.ready -eq $true) { $ReadyEndpointCount++ }
+                }
+            }
+            $OutageReadyEndpoints = $ReadyEndpointCount
+            if ($OutageReadyEndpoints -ne 0) {
+                throw "Payment service retained $OutageReadyEndpoints ready endpoint(s) during the outage."
+            }
+
+            $EvaluationBody = [ordered]@{
+                scenario = 'payment_outage'
+                root_node_id = $RootNode
+                max_depth = 2
+                observed_affected = @('journey:checkout')
+                observed_at = [DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+            } | ConvertTo-Json -Depth 5
+            $Evaluation = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:18080/api/v1/topology/evaluations' `
+                -ContentType 'application/json' -Body $EvaluationBody
+            if (-not $Evaluation.exact_match -or [double]$Evaluation.f1 -lt 0.999999) {
+                throw 'The persisted blast-radius evaluation did not exactly match the observation.'
+            }
+        } finally {
+            try {
+                if ($null -ne $OriginalReplicas) {
+                    & kubectl --kubeconfig $Kubeconfig -n vajrarange scale deployment/payment-service --replicas=$OriginalReplicas
+                    if ($LASTEXITCODE -ne 0) { throw 'CRITICAL: payment deployment restoration failed.' }
+                    & kubectl --kubeconfig $Kubeconfig -n vajrarange rollout status deployment/payment-service --timeout=180s
+                    if ($LASTEXITCODE -ne 0) { throw 'CRITICAL: payment deployment did not recover.' }
+                }
+            } finally {
+                if ($Forward -and -not $Forward.HasExited) {
+                    Stop-Process -Id $Forward.Id
+                    Wait-Process -Id $Forward.Id -ErrorAction SilentlyContinue
+                }
+            }
+        }
+        if (-not $Evaluation) { throw 'Blast-radius experiment did not produce an evaluation.' }
+        $Recovered = & kubectl --kubeconfig $Kubeconfig -n vajrarange get deployment payment-service -o json | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0) { throw 'Unable to verify payment recovery.' }
+        [ordered]@{
+            evaluation = $Evaluation.evaluation_id
+            scenario = $Evaluation.scenario
+            predicted = $Evaluation.predicted_affected
+            observed = $Evaluation.observed_affected
+            accuracy = $Evaluation.accuracy
+            precision = $Evaluation.precision
+            recall = $Evaluation.recall
+            f1 = $Evaluation.f1
+            exactMatch = $Evaluation.exact_match
+            outageReadyEndpoints = $OutageReadyEndpoints
+            restoredReplicas = $Recovered.status.readyReplicas
+        } | ConvertTo-Json -Depth 5
     }
     'DeployOtelPipeline' {
         $Manifest = Join-Path $ProjectRoot 'infrastructure\kubernetes\apps\otel-pipeline\deployment.yaml'

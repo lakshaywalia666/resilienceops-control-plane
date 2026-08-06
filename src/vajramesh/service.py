@@ -3,7 +3,13 @@ from __future__ import annotations
 from typing import Any
 
 from .engine import IncidentEngine, RootCauseRanker
-from .models import ActionRequest, Event, TopologyEdge, TopologyNode
+from .models import (
+    ActionRequest,
+    BlastRadiusEvaluationRequest,
+    Event,
+    TopologyEdge,
+    TopologyNode,
+)
 from .policy import PolicyEvaluator, policy_from_environment
 from .store import Store
 
@@ -96,6 +102,47 @@ class VajraMeshService:
         if not 1 <= max_depth <= 8:
             raise ValueError("max_depth must be between 1 and 8")
         return self.store.blast_radius(node_id, max_depth)
+
+    def evaluate_blast_radius(self, payload: dict[str, Any]) -> dict[str, Any]:
+        request = BlastRadiusEvaluationRequest.from_dict(payload)
+        with self.store.serialized():
+            prediction = self.blast_radius(request.root_node_id, request.max_depth)
+            known_nodes = {node["node_id"] for node in self.store.topology()["nodes"]}
+            unknown = set(request.observed_affected) - known_nodes
+            if unknown:
+                raise ValueError(
+                    f"observed_affected references unknown nodes: {', '.join(sorted(unknown))}"
+                )
+            predicted = {
+                item["node"]["node_id"] for item in prediction["affected"]
+            }
+            observed = set(request.observed_affected)
+            true_positives = predicted & observed
+            false_positives = predicted - observed
+            false_negatives = observed - predicted
+            union = predicted | observed
+            accuracy = len(true_positives) / len(union) if union else 1.0
+            precision = len(true_positives) / len(predicted) if predicted else float(not observed)
+            recall = len(true_positives) / len(observed) if observed else float(not predicted)
+            f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+            return self.store.save_topology_evaluation(
+                {
+                    "scenario": request.scenario,
+                    "root_node_id": request.root_node_id,
+                    "max_depth": request.max_depth,
+                    "predicted_affected": sorted(predicted),
+                    "observed_affected": sorted(observed),
+                    "true_positives": sorted(true_positives),
+                    "false_positives": sorted(false_positives),
+                    "false_negatives": sorted(false_negatives),
+                    "accuracy": accuracy,
+                    "precision": precision,
+                    "recall": recall,
+                    "f1": f1,
+                    "exact_match": predicted == observed,
+                    "observed_at": request.observed_at,
+                }
+            )
 
     def run_demo(self) -> dict[str, Any]:
         key = f"demo-{len(self.store.list_incidents()) + 1}"

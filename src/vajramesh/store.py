@@ -90,6 +90,25 @@ CREATE TABLE IF NOT EXISTS topology_edges (
 );
 CREATE INDEX IF NOT EXISTS topology_edges_source ON topology_edges(source_node_id);
 CREATE INDEX IF NOT EXISTS topology_edges_target ON topology_edges(target_node_id);
+CREATE TABLE IF NOT EXISTS topology_evaluations (
+    evaluation_id TEXT PRIMARY KEY,
+    scenario TEXT NOT NULL,
+    root_node_id TEXT NOT NULL REFERENCES topology_nodes(node_id),
+    max_depth INTEGER NOT NULL,
+    predicted_affected TEXT NOT NULL,
+    observed_affected TEXT NOT NULL,
+    true_positives TEXT NOT NULL,
+    false_positives TEXT NOT NULL,
+    false_negatives TEXT NOT NULL,
+    accuracy REAL NOT NULL,
+    precision REAL NOT NULL,
+    recall REAL NOT NULL,
+    f1 REAL NOT NULL,
+    exact_match INTEGER NOT NULL,
+    observed_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS topology_evaluations_root ON topology_evaluations(root_node_id);
 """
 
 
@@ -398,6 +417,77 @@ class Store:
             "affected_by_kind": dict(sorted(by_kind.items())),
             "affected": affected_nodes,
         }
+
+    @staticmethod
+    def _decode_topology_evaluation(row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
+        value = dict(row)
+        for key in (
+            "predicted_affected",
+            "observed_affected",
+            "true_positives",
+            "false_positives",
+            "false_negatives",
+        ):
+            value[key] = json.loads(value[key])
+        value["exact_match"] = bool(value["exact_match"])
+        return value
+
+    @synchronized
+    def save_topology_evaluation(self, value: dict[str, Any]) -> dict[str, Any]:
+        evaluation = {
+            **value,
+            "evaluation_id": new_id("eval"),
+            "created_at": utc_now(),
+        }
+        encoded = dict(evaluation)
+        for key in (
+            "predicted_affected",
+            "observed_affected",
+            "true_positives",
+            "false_positives",
+            "false_negatives",
+        ):
+            encoded[key] = json.dumps(encoded[key], sort_keys=True)
+        encoded["exact_match"] = int(encoded["exact_match"])
+        with self.connection:
+            self.connection.execute(
+                """INSERT INTO topology_evaluations
+                   (evaluation_id, scenario, root_node_id, max_depth, predicted_affected,
+                    observed_affected, true_positives, false_positives, false_negatives,
+                    accuracy, precision, recall, f1, exact_match, observed_at, created_at)
+                   VALUES (:evaluation_id, :scenario, :root_node_id, :max_depth,
+                           :predicted_affected, :observed_affected, :true_positives,
+                           :false_positives, :false_negatives, :accuracy, :precision,
+                           :recall, :f1, :exact_match, :observed_at, :created_at)""",
+                encoded,
+            )
+            self.connection.execute(
+                "INSERT INTO audit_records (timestamp, actor, action, subject, detail) VALUES (?, ?, ?, ?, ?)",
+                (
+                    evaluation["created_at"],
+                    "blast-radius-evaluator",
+                    "topology.blast_radius_evaluated",
+                    evaluation["evaluation_id"],
+                    json.dumps(
+                        {
+                            "scenario": evaluation["scenario"],
+                            "root_node_id": evaluation["root_node_id"],
+                            "accuracy": evaluation["accuracy"],
+                            "f1": evaluation["f1"],
+                            "exact_match": evaluation["exact_match"],
+                        },
+                        sort_keys=True,
+                    ),
+                ),
+            )
+        return evaluation
+
+    @synchronized
+    def topology_evaluations(self) -> list[dict[str, Any]]:
+        rows = self.connection.execute(
+            "SELECT * FROM topology_evaluations ORDER BY created_at, evaluation_id"
+        ).fetchall()
+        return [self._decode_topology_evaluation(row) for row in rows]
 
     @synchronized
     def incident_for_event(self, event_id: str) -> dict[str, Any] | None:

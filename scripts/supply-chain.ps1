@@ -50,7 +50,7 @@ $Targets = @{
     ControlPlane = [ordered]@{
         Name = 'control-plane'
         Repository = 'vajramesh/control-plane'
-        Version = '0.6.0'
+        Version = '0.7.0'
         Namespace = 'vajramesh-system'
         Selector = 'app.kubernetes.io/name=vajramesh-control-plane'
         Container = 'api'

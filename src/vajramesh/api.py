@@ -13,7 +13,7 @@ from .service import VajraMeshService
 def openapi_document() -> dict[str, Any]:
     return {
         "openapi": "3.1.0",
-        "info": {"title": "VajraMesh API", "version": "0.6.0"},
+        "info": {"title": "VajraMesh API", "version": "0.7.0"},
         "paths": {
             "/health": {"get": {"summary": "Health check"}},
             "/api/v1/events": {"post": {"summary": "Ingest a canonical event"}},
@@ -35,6 +35,10 @@ def openapi_document() -> dict[str, Any]:
             "/api/v1/topology/blast-radius": {
                 "get": {"summary": "Predict deterministic failure propagation"}
             },
+            "/api/v1/topology/evaluations": {
+                "get": {"summary": "List persisted blast-radius evaluations"},
+                "post": {"summary": "Compare predicted and observed blast radius"},
+            },
             "/api/v1/demo": {"post": {"summary": "Run the complete local demonstration"}},
         },
     }
@@ -42,7 +46,7 @@ def openapi_document() -> dict[str, Any]:
 
 def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
-        server_version = "VajraMesh/0.6.0"
+        server_version = "VajraMesh/0.7.0"
 
         def log_message(self, format: str, *args: Any) -> None:
             print(f"{self.address_string()} - {format % args}")
@@ -81,6 +85,9 @@ def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
             if path == "/api/v1/topology":
                 self._send(HTTPStatus.OK, service.store.topology())
                 return
+            if path == "/api/v1/topology/evaluations":
+                self._send(HTTPStatus.OK, {"items": service.store.topology_evaluations()})
+                return
             if path == "/api/v1/topology/blast-radius":
                 try:
                     query = parse_qs(request.query, keep_blank_values=True)
@@ -115,6 +122,9 @@ def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
                     return
                 if path == "/api/v1/topology":
                     self._send(HTTPStatus.OK, service.ingest_topology(self._body()))
+                    return
+                if path == "/api/v1/topology/evaluations":
+                    self._send(HTTPStatus.CREATED, service.evaluate_blast_radius(self._body()))
                     return
                 if path == "/api/v1/demo":
                     self._send(HTTPStatus.CREATED, service.run_demo())

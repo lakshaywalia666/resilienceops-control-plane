@@ -42,7 +42,7 @@ class ApiTest(unittest.TestCase):
 
     def test_health_and_complete_demo(self) -> None:
         self.assertEqual("ok", self.get("/health")["status"])
-        self.assertEqual("0.6.0", self.get("/openapi.json")["info"]["version"])
+        self.assertEqual("0.7.0", self.get("/openapi.json")["info"]["version"])
         demo = self.post("/api/v1/demo")
         incident = self.get(f"/api/v1/incidents/{demo['incident']['incident_id']}")
 
@@ -89,6 +89,19 @@ class ApiTest(unittest.TestCase):
         )
         self.assertEqual(1, radius["affected_count"])
         self.assertEqual("service:payment", radius["affected"][0]["node"]["node_id"])
+        evaluation = self.post(
+            "/api/v1/topology/evaluations",
+            {
+                "scenario": "database_outage",
+                "root_node_id": "datastore:postgresql",
+                "max_depth": 2,
+                "observed_affected": ["service:payment"],
+                "observed_at": "2026-08-06T08:05:00Z",
+            },
+        )
+        self.assertTrue(evaluation["exact_match"])
+        self.assertEqual(1.0, evaluation["accuracy"])
+        self.assertEqual(evaluation["evaluation_id"], self.get("/api/v1/topology/evaluations")["items"][0]["evaluation_id"])
 
 
 if __name__ == "__main__":

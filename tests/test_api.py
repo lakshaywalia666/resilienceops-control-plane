@@ -42,7 +42,7 @@ class ApiTest(unittest.TestCase):
 
     def test_health_and_complete_demo(self) -> None:
         self.assertEqual("ok", self.get("/health")["status"])
-        self.assertEqual("0.3.0", self.get("/openapi.json")["info"]["version"])
+        self.assertEqual("0.3.1", self.get("/openapi.json")["info"]["version"])
         demo = self.post("/api/v1/demo")
         incident = self.get(f"/api/v1/incidents/{demo['incident']['incident_id']}")
 

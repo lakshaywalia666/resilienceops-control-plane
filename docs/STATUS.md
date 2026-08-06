@@ -14,7 +14,7 @@ Updated: 2026-08-06
 
 ## Live application
 
-- `vajramesh/control-plane:0.3.0`
+- `vajramesh/control-plane:0.3.1`
 - One restricted, non-root replica
 - Remediation policy evaluated by digest-pinned OPA `1.17.0`; adapter errors deny requests
 - 100m CPU / 128 MiB request; 500m CPU / 256 MiB limit

@@ -12,7 +12,7 @@ from .service import VajraMeshService
 def openapi_document() -> dict[str, Any]:
     return {
         "openapi": "3.1.0",
-        "info": {"title": "VajraMesh API", "version": "0.3.0"},
+        "info": {"title": "VajraMesh API", "version": "0.3.1"},
         "paths": {
             "/health": {"get": {"summary": "Health check"}},
             "/api/v1/events": {"post": {"summary": "Ingest a canonical event"}},
@@ -34,7 +34,7 @@ def openapi_document() -> dict[str, Any]:
 
 def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
-        server_version = "VajraMesh/0.3"
+        server_version = "VajraMesh/0.3.1"
 
         def log_message(self, format: str, *args: Any) -> None:
             print(f"{self.address_string()} - {format % args}")

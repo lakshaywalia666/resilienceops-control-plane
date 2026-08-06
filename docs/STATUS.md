@@ -15,7 +15,7 @@ Updated: 2026-08-06
 
 ## Live application
 
-- `vajramesh/control-plane:0.7.0`
+- `vajramesh/control-plane:0.8.0`
 - One restricted, non-root replica
 - Remediation policy evaluated by digest-pinned OPA `1.17.0`; adapter errors deny requests
 - 100m CPU / 128 MiB request; 500m CPU / 256 MiB limit
@@ -63,9 +63,9 @@ Updated: 2026-08-06
 - All four first-party images carry OCI source, version, and full Git revision labels
 - Syft `1.50.0` generated SPDX JSON SBOMs with 127 payment, 104 control-plane, 106 OpenTelemetry-adapter, and 104 Falco-adapter packages
 - Cosign `3.1.3` signed separate offline evidence envelopes with an encrypted lab key stored outside the repository
-- Payment evidence binds commit `b06dfd67753ba206ecebd8a1ed90cecdf42c7d46`; current control-plane evidence binds commit `2b98b4aaa137e0ae586101e0f1f0fb9cec6950c1`; both adapter sets bind commit `79e5da92c6cc569e946eae633a870e1a263f92ff`
+- Payment evidence binds commit `b06dfd67753ba206ecebd8a1ed90cecdf42c7d46`; current control-plane evidence binds commit `5f9e044642bbab7dc19c1dcc865c359a97313f2f`; both adapter sets bind commit `79e5da92c6cc569e946eae633a870e1a263f92ff`
 - Each envelope binds the Docker image identifier, live K3s image ID, SBOM SHA-256, package count, and canonical public-key SHA-256
-- Control-plane `0.7.0` verification produced `evt_supply_ce1b5955bdc8f46c9ff1` and incident `inc_aaac357a292e`; payment evidence remains `evt_supply_b6f0320d4834bd7d1023`
+- Control-plane `0.8.0` verification produced `evt_supply_7034007f5da6c5baa5e6` and incident `inc_7ef42bfd7ad8`; payment evidence remains `evt_supply_b6f0320d4834bd7d1023`
 - OpenTelemetry-adapter verification produced `evt_supply_1d2673956440eecf06bb` and incident `inc_e75967cd9123`; Falco-adapter verification produced `evt_supply_cb3e5a6291c2d51eea7c` and incident `inc_7729054f0e43`
 - Signature, public key, SBOM structure/hash, package count, and live image ID all fail closed on mismatch
 - No registry, paid cloud service, Kubernetes permission, or continuously running scanner was added
@@ -98,6 +98,19 @@ Updated: 2026-08-06
 - Argo CD returned to `Synced / Healthy`; control-plane verification passed and a healthy checkout created zero incidents
 - The remediation audit record is `verified`
 
+## Live M5 deterministic retrieval baseline
+
+- Seven reviewed runbooks are split into 38 heading-aware sections at process start; only direct, bounded UTF-8 Markdown files in the packaged allowlist are accepted
+- A dependency-free deterministic ranker returns stable `docs/runbooks/...#section` citations and bounded excerpts
+- Every response is `retrieval_evidence` with `action_capability: false`; every excerpt is `untrusted_reference` with `instructions_allowed: false`
+- Query strings are excluded from request logs and audit details; audit records retain only SHA-256, result citations, and count
+- Five versioned cases include normal relevance and prompt-injection attempts; live-image recall at three, mean reciprocal rank, citation coverage, and safety pass rate are all `1.0`
+- The live backup query ranked `docs/runbooks/control-plane-backup.md#create-and-verify` first and created a hashed `knowledge.searched` audit record
+- Signed control-plane evidence binds the 104-package SBOM and live image ID `sha256:00ebf0ee60390ab3f42bea3f918dbddf8152735332d7c00dbcec56621cd93e74`
+- The post-release backup restored with 10 topology nodes, 10 edges, 3 evaluations, 120 events, and 106 audit records
+- Control-plane usage measured about 3m CPU / 21 MiB; the gateway measured about 202m CPU / 1.87 GiB total
+- No language model, vector database, GPU time, cloud resource, new credential, or direct execution path was added
+
 ## Next milestone
 
-Begin M5 with local runbook retrieval, a deterministic answer-quality baseline, citation checks, and prompt-injection fixtures behind the existing non-executing action boundary. Keep language models, GPU time, cloud agents, PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until the baseline demonstrates a concrete need.
+Expand the deterministic M5 fixture with paraphrase and poisoned-document cases. Compare a small local explanation model only if the expanded baseline exposes a measured gap, and retain the same cited, non-executing action boundary. Keep GPU time, cloud agents, PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until a benchmark demonstrates a concrete need.

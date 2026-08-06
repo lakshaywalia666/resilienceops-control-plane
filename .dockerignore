@@ -2,7 +2,9 @@
 .gitignore
 .env
 data
-docs
+docs/*
+!docs/runbooks/
+!docs/runbooks/**
 tests
 scripts
 infrastructure

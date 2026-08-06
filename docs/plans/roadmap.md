@@ -56,7 +56,7 @@ Working increments achieved: SPIRE issues scoped service-account identities, the
 
 Exit achieved locally: loss of the simulated edge cluster produced a correctly predicted and measured blast radius.
 
-Current increment achieved: control plane `0.7.0` persists canonical topology nodes and time-stamped relationships in SQLite, rejects stale or incomplete observations, and returns deterministic shortest impact paths using explicit failure-propagation direction. The live graph contains ten nodes and ten edges across `gateway-lab` and the quota-limited `edge-lab` logical identity. Both bounded outage experiments reached zero ready endpoints, produced exact predicted and observed impact with all scores at `1.0`, restored their original replicas, and survived verified backup/restore. This proves the local contract and evaluation baseline, not physical high availability or cloud failover.
+Current increment achieved: control plane `0.8.0` retains the M4 topology contract and data. The live graph contains ten nodes and ten edges across `gateway-lab` and the quota-limited `edge-lab` logical identity. Both bounded outage experiments reached zero ready endpoints, produced exact predicted and observed impact with all scores at `1.0`, restored their original replicas, and survived verified backup/restore. This proves the local contract and evaluation baseline, not physical high availability or cloud failover.
 
 ## M5 — evaluated AI assistance
 
@@ -67,3 +67,5 @@ Current increment achieved: control plane `0.7.0` persists canonical topology no
 - Optional two-hour L4 experiment with a written benchmark
 
 Exit: the AI path is measurably better than the baseline and cannot execute tools directly.
+
+Current increment achieved: control plane `0.8.0` indexes 38 sections from seven reviewed local runbooks without external dependencies. The read-only endpoint returns stable path-and-heading citations, labels every excerpt `untrusted_reference`, and has no action capability. Raw queries are excluded from server logs and audit records; audits retain only a SHA-256, citations, and result count. Five versioned relevance and prompt-injection cases score recall at three, mean reciprocal rank, citation coverage, and safety pass rate at `1.0` locally and inside the live image. No model, vector store, GPU, cloud resource, or credential was added. The complete M5 exit remains open until a model is shown to improve an expanded fixture while preserving this boundary.

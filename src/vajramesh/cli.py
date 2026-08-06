@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 
 from .api import serve
+from .retrieval import RunbookIndex
+from .retrieval_evaluation import evaluate, load_cases
 from .service import VajraMeshService
 from .store import Store
 
@@ -23,6 +25,12 @@ def parser() -> argparse.ArgumentParser:
     commands.add_parser("demo", help="run the complete local vertical path")
     commands.add_parser("incidents", help="list persisted incidents")
     commands.add_parser("audit", help="list audit records")
+    evaluate_command = commands.add_parser(
+        "evaluate-retrieval", help="run the deterministic retrieval quality and safety gate"
+    )
+    evaluate_command.add_argument(
+        "--cases", default="evaluation/retrieval/cases.json", help="evaluation case file"
+    )
     backup_command = commands.add_parser("backup", help="create a consistent SQLite backup")
     backup_command.add_argument("--output", required=True, help="new backup file path")
     verify_command = commands.add_parser(
@@ -42,8 +50,20 @@ def main() -> None:
     database = Path(args.database) if args.database != ":memory:" else args.database
     if args.command == "backup" and database != ":memory:" and not database.is_file():
         raise FileNotFoundError(f"live SQLite database not found: {database}")
+    if args.command == "evaluate-retrieval":
+        runbook_directory = Path(os.getenv("VAJRAMESH_RUNBOOK_DIR", "docs/runbooks"))
+        knowledge = RunbookIndex.from_directory(runbook_directory)
+        result = evaluate(knowledge, load_cases(args.cases))
+        print(json.dumps(result, indent=2))
+        if not result["passed"]:
+            raise SystemExit(1)
+        return
+    knowledge = RunbookIndex.empty()
+    if args.command == "serve":
+        runbook_directory = Path(os.getenv("VAJRAMESH_RUNBOOK_DIR", "docs/runbooks"))
+        knowledge = RunbookIndex.from_directory(runbook_directory)
     store = Store(database)
-    service = VajraMeshService(store)
+    service = VajraMeshService(store, knowledge=knowledge)
     try:
         if args.command == "serve":
             serve(service, args.host, args.port)

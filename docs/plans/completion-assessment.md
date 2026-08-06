@@ -5,7 +5,7 @@ Updated: 2026-08-06
 Completion is estimated by demonstrated capabilities, not file count or the
 number of installed tools.
 
-## Delivery-roadmap view: about 65%
+## Delivery-roadmap view: about 70%
 
 - M0 incident spine: complete.
 - M1 observable workload: core path complete; the full optional observability
@@ -17,11 +17,12 @@ number of installed tools.
   temporal observations, deterministic blast-radius queries, and scored
   failures across two logical cluster identities are live. Automatic discovery
   and a physically separate cluster remain later validation options.
-- M5 evaluated AI assistance: the safe action boundary and deterministic
-  fallback exist, but retrieval, language-model evaluation, and adversarial
-  prompt tests remain.
+- M5 evaluated AI assistance: deterministic local runbook retrieval, citations,
+  prompt-injection fixtures, and the non-executing action boundary are live.
+  A broader poisoned-document/paraphrase fixture and measured language-model
+  comparison remain.
 
-## Full research-vision view: about 45%
+## Full research-vision view: about 47%
 
 The original specification also includes a developer portal, larger service
 catalog, multiple data systems, full observability suite, multi-cloud fleet,
@@ -31,6 +32,7 @@ because placeholders or architecture documents are not running proof.
 
 ## Next proof point
 
-Build the M5 local retrieval and deterministic evaluation baseline before
-enabling a language model. AWS, GCP, and GPU experiments remain unnecessary
-for this step.
+Expand the M5 deterministic fixture with paraphrases and poisoned-document
+cases. Enable a small local explanation model only if those measurements show
+a concrete lexical-retrieval gap. AWS, GCP, and GPU experiments remain
+unnecessary for this step.

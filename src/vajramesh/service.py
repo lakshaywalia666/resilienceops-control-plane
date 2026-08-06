@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from typing import Any
 
 from .engine import IncidentEngine, RootCauseRanker
@@ -11,15 +12,38 @@ from .models import (
     TopologyNode,
 )
 from .policy import PolicyEvaluator, policy_from_environment
+from .retrieval import RunbookIndex
 from .store import Store
 
 
 class VajraMeshService:
-    def __init__(self, store: Store, policy: PolicyEvaluator | None = None) -> None:
+    def __init__(
+        self,
+        store: Store,
+        policy: PolicyEvaluator | None = None,
+        knowledge: RunbookIndex | None = None,
+    ) -> None:
         self.store = store
         self.incidents = IncidentEngine()
         self.ranker = RootCauseRanker()
         self.policy = policy or policy_from_environment()
+        self.knowledge = knowledge or RunbookIndex.empty()
+
+    def search_knowledge(self, query: str, limit: int = 3) -> dict[str, Any]:
+        response = self.knowledge.search(query, limit)
+        query_hash = hashlib.sha256(query.strip().encode("utf-8")).hexdigest()
+        self.store.audit(
+            "retrieval-baseline",
+            "knowledge.searched",
+            f"query:{query_hash[:16]}",
+            {
+                "query_sha256": query_hash,
+                "result_count": response["result_count"],
+                "citations": [item["citation"] for item in response["results"]],
+                "action_capability": False,
+            },
+        )
+        return response
 
     def ingest(self, payload: dict[str, Any]) -> dict[str, Any]:
         with self.store.serialized():

@@ -3,16 +3,19 @@ FROM python:3.12-slim@sha256:646fb0bca3dd3ea1bcc6feb72c17ed16eed6e10cffc732fcc14
 ARG SOURCE_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/lakshaywalia666/VajraMesh" \
       org.opencontainers.image.revision="$SOURCE_REVISION" \
-      org.opencontainers.image.version="0.7.0"
+      org.opencontainers.image.version="0.8.0"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app/src \
     VAJRAMESH_HOST=0.0.0.0 \
-    VAJRAMESH_DB=/data/vajramesh.db
+    VAJRAMESH_DB=/data/vajramesh.db \
+    VAJRAMESH_RUNBOOK_DIR=/app/docs/runbooks
 
 WORKDIR /app
 COPY src/ src/
+COPY docs/runbooks/ docs/runbooks/
+COPY evaluation/retrieval/ evaluation/retrieval/
 RUN addgroup --system vajramesh && adduser --system --ingroup vajramesh vajramesh \
     && mkdir /data && chown vajramesh:vajramesh /data
 USER vajramesh

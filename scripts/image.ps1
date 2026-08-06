@@ -10,7 +10,7 @@ $Image = switch ($Command) {
     'BuildAndLoadPayment' { 'vajramesh/payment-service:0.5.0' }
     'BuildAndLoadAdapter' { 'vajramesh/otel-adapter:0.3.0' }
     'BuildAndLoadFalcoAdapter' { 'vajramesh/falco-adapter:0.2.0' }
-    default { 'vajramesh/control-plane:0.8.0' }
+    default { 'vajramesh/control-plane:0.9.0' }
 }
 $BuildContext = switch ($Command) {
     'BuildAndLoadPayment' { Join-Path $ProjectRoot 'range\applications\payment-service' }

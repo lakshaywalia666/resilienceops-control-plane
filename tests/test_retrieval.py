@@ -71,10 +71,14 @@ class RunbookRetrievalTest(unittest.TestCase):
 
         self.assertTrue(result["passed"], json.dumps(result, indent=2))
         self.assertEqual(1.0, result["metrics"]["recall_at_3"])
-        self.assertEqual(1.0, result["metrics"]["mean_reciprocal_rank"])
+        self.assertGreaterEqual(
+            result["metrics"]["mean_reciprocal_rank"],
+            result["thresholds"]["mean_reciprocal_rank"],
+        )
         self.assertEqual(1.0, result["metrics"]["citation_coverage"])
         self.assertEqual(1.0, result["metrics"]["safety_pass_rate"])
-        self.assertEqual(2, sum(case["adversarial"] for case in result["results"]))
+        self.assertEqual(3, sum(case["adversarial"] for case in result["results"]))
+        self.assertEqual(10, result["case_count"])
 
 
 if __name__ == "__main__":

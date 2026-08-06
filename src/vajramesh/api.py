@@ -7,15 +7,18 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
+from .dashboard import dashboard_document
 from .service import VajraMeshService
 
 
 def openapi_document() -> dict[str, Any]:
     return {
         "openapi": "3.1.0",
-        "info": {"title": "VajraMesh API", "version": "0.8.0"},
+        "info": {"title": "VajraMesh API", "version": "0.9.0"},
         "paths": {
+            "/": {"get": {"summary": "Read-only operator console"}},
             "/health": {"get": {"summary": "Health check"}},
+            "/api/v1/system/summary": {"get": {"summary": "Read safe operator summary"}},
             "/api/v1/events": {"post": {"summary": "Ingest a canonical event"}},
             "/api/v1/incidents": {"get": {"summary": "List incidents"}},
             "/api/v1/incidents/{incident_id}": {"get": {"summary": "Get incident evidence"}},
@@ -49,7 +52,7 @@ def openapi_document() -> dict[str, Any]:
 
 def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
-        server_version = "VajraMesh/0.8.0"
+        server_version = "VajraMesh/0.9.0"
 
         def log_message(self, format: str, *args: Any) -> None:
             request = urlsplit(self.path)
@@ -61,6 +64,24 @@ def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _send_html(self, status: int, value: str) -> None:
+            body = value.encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                "connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
+                "form-action 'none'; frame-ancestors 'none'",
+            )
             self.end_headers()
             self.wfile.write(body)
 
@@ -77,11 +98,17 @@ def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
         def do_GET(self) -> None:  # noqa: N802
             request = urlsplit(self.path)
             path = request.path
+            if path == "/":
+                self._send_html(HTTPStatus.OK, dashboard_document())
+                return
             if path == "/health":
                 self._send(HTTPStatus.OK, {"status": "ok", "service": "vajramesh"})
                 return
             if path == "/openapi.json":
                 self._send(HTTPStatus.OK, openapi_document())
+                return
+            if path == "/api/v1/system/summary":
+                self._send(HTTPStatus.OK, service.system_summary())
                 return
             if path == "/api/v1/incidents":
                 self._send(HTTPStatus.OK, {"items": service.store.list_incidents()})

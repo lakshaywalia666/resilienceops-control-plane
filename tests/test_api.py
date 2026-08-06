@@ -37,6 +37,10 @@ class ApiTest(unittest.TestCase):
         with urlopen(f"{self.base_url}{path}", timeout=2) as response:
             return json.load(response)
 
+    def get_raw(self, path: str) -> tuple[int, dict[str, str], str]:
+        with urlopen(f"{self.base_url}{path}", timeout=2) as response:
+            return response.status, dict(response.headers), response.read().decode("utf-8")
+
     def post(self, path: str, body: dict | None = None) -> dict:
         request = Request(
             f"{self.base_url}{path}",
@@ -49,7 +53,7 @@ class ApiTest(unittest.TestCase):
 
     def test_health_and_complete_demo(self) -> None:
         self.assertEqual("ok", self.get("/health")["status"])
-        self.assertEqual("0.8.0", self.get("/openapi.json")["info"]["version"])
+        self.assertEqual("0.9.0", self.get("/openapi.json")["info"]["version"])
         demo = self.post("/api/v1/demo")
         incident = self.get(f"/api/v1/incidents/{demo['incident']['incident_id']}")
 
@@ -135,6 +139,32 @@ class ApiTest(unittest.TestCase):
         with self.assertRaises(HTTPError) as context:
             self.get("/api/v1/knowledge/search?q=backup&limit=20")
         self.assertEqual(400, context.exception.code)
+
+    def test_operator_dashboard_is_same_origin_read_only_and_csp_hardened(self) -> None:
+        status, headers, body = self.get_raw("/")
+
+        self.assertEqual(200, status)
+        self.assertEqual("text/html; charset=utf-8", headers["Content-Type"])
+        self.assertEqual("no-store", headers["Cache-Control"])
+        self.assertEqual("DENY", headers["X-Frame-Options"])
+        self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
+        self.assertIn("connect-src 'self'", headers["Content-Security-Policy"])
+        self.assertIn("VajraMesh Operator Console", body)
+        self.assertIn("/api/v1/system/summary", body)
+        self.assertIn("/api/v1/knowledge/search", body)
+        self.assertNotIn("innerHTML", body)
+        self.assertNotIn("https://", body)
+
+    def test_system_summary_exposes_counts_without_action_capability(self) -> None:
+        summary = self.get("/api/v1/system/summary")
+
+        self.assertEqual("0.9.0", summary["version"])
+        self.assertEqual("local-first", summary["mode"])
+        self.assertEqual(0, summary["incidents"]["total"])
+        self.assertEqual(7, summary["knowledge"]["documents"])
+        self.assertEqual(38, summary["knowledge"]["sections"])
+        self.assertFalse(summary["knowledge"]["action_capability"])
+        self.assertFalse(summary["safety"]["direct_execution"])
 
 
 if __name__ == "__main__":

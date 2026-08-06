@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('Status', 'ApplyFoundation', 'DeployControlPlane', 'DeployEdgeCluster', 'TestControlPlane', 'TestDigitalTwin', 'TestBlastRadiusExperiment', 'TestMultiClusterExperiment', 'DeployOtelPipeline', 'DeployPayment', 'TestWorkloadIdentity', 'TestRuntimeSecurity', 'TestHealthySlo', 'TestPaymentIncident')]
+    [ValidateSet('Status', 'OpenDashboard', 'ApplyFoundation', 'DeployControlPlane', 'DeployEdgeCluster', 'TestControlPlane', 'TestDigitalTwin', 'TestBlastRadiusExperiment', 'TestMultiClusterExperiment', 'DeployOtelPipeline', 'DeployPayment', 'TestWorkloadIdentity', 'TestRuntimeSecurity', 'TestHealthySlo', 'TestPaymentIncident')]
     [string]$Command = 'Status'
 )
 
@@ -147,6 +147,30 @@ switch ($Command) {
     'Status' {
         & kubectl --kubeconfig $Kubeconfig get nodes -o wide
         & kubectl --kubeconfig $Kubeconfig get pods -A -o wide
+    }
+    'OpenDashboard' {
+        $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
+        $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajramesh-system', 'port-forward', 'service/vajramesh-control-plane', '18080:8080')
+        $Forward = Start-Process -FilePath $Kubectl -ArgumentList $Arguments -WindowStyle Hidden -PassThru
+        try {
+            $Ready = $false
+            foreach ($Attempt in 1..30) {
+                try {
+                    Invoke-WebRequest -Uri 'http://127.0.0.1:18080/' -UseBasicParsing -TimeoutSec 1 | Out-Null
+                    $Ready = $true
+                    break
+                } catch { Start-Sleep -Milliseconds 300 }
+            }
+            if (-not $Ready) { throw 'Operator dashboard port-forward did not become ready.' }
+            Write-Host 'Opening the private VajraMesh operator console at http://127.0.0.1:18080/'
+            Start-Process 'http://127.0.0.1:18080/'
+            Read-Host 'Press Enter to close the dashboard connection'
+        } finally {
+            if ($Forward -and -not $Forward.HasExited) {
+                Stop-Process -Id $Forward.Id
+                Wait-Process -Id $Forward.Id -ErrorAction SilentlyContinue
+            }
+        }
     }
     'ApplyFoundation' {
         $Base = Join-Path $ProjectRoot 'infrastructure\kubernetes\base'

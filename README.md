@@ -83,13 +83,14 @@ Default development cost is ₹0. AWS, GCP, Hostinger, and the L4 GPU are disabl
 
 ## Current status
 
-The M0/M1 incident spine is deployed on the gateway's single-node K3s cluster in the restricted `vajramesh-system` namespace with persistent storage, resource limits, and default-deny networking. M2 adds Helm packaging, fail-closed OPA evaluation, and a resource-capped Argo CD Core controller with manual synchronization. Its rollback drill recovered an unavailable-image release through policy, approval, a reviewed PR, reconciliation, and health/SLO verification without interrupting the service. M3 adds SPIRE-issued workload identities, one Falco modern-eBPF rule, and offline signed SBOM evidence for every first-party runtime image. M4 adds persisted temporal topology and deterministic, direction-aware blast-radius queries across two logical cluster identities. M5 now starts with section-aware retrieval over reviewed local runbooks: every excerpt has a stable citation, remains untrusted non-executable evidence, and is measured by versioned relevance and prompt-injection fixtures. Runtime and supply-chain observations become canonical evidence only after their identity, signature, source revision, and live image digest are independently verified. The boundaries are intentional: specialized stores and trained models can replace SQLite and deterministic baselines without changing the external contracts.
+The M0/M1 incident spine is deployed on the gateway's single-node K3s cluster in the restricted `vajramesh-system` namespace with persistent storage, resource limits, and default-deny networking. M2 adds Helm packaging, fail-closed OPA evaluation, and a resource-capped Argo CD Core controller with manual synchronization. Its rollback drill recovered an unavailable-image release through policy, approval, a reviewed PR, reconciliation, and health/SLO verification without interrupting the service. M3 adds SPIRE-issued workload identities, one Falco modern-eBPF rule, and offline signed SBOM evidence for every first-party runtime image. M4 adds persisted temporal topology and deterministic, direction-aware blast-radius queries across two logical cluster identities. M5 adds section-aware cited retrieval over reviewed runbooks and a live read-only operator console for incidents, topology, evaluations, audit activity, and runbook search. Runtime and supply-chain observations become canonical evidence only after their identity, signature, source revision, and live image digest are independently verified. The boundaries are intentional: specialized stores and trained models can replace SQLite and deterministic baselines without changing the external contracts.
 
 Gateway operations:
 
 ```powershell
 ./scripts/gateway.ps1 VerifyK3s
 ./scripts/cluster.ps1 Status
+./scripts/cluster.ps1 OpenDashboard
 ./scripts/cluster.ps1 TestControlPlane
 ./scripts/cluster.ps1 TestDigitalTwin
 $env:PYTHONPATH = 'src'; ./.venv/Scripts/python.exe -m vajramesh evaluate-retrieval

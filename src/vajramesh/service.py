@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import hashlib
+from collections import Counter
+from datetime import UTC, datetime
 from typing import Any
 
+from . import __version__
 from .engine import IncidentEngine, RootCauseRanker
 from .models import (
     ActionRequest,
@@ -28,6 +31,40 @@ class VajraMeshService:
         self.ranker = RootCauseRanker()
         self.policy = policy or policy_from_environment()
         self.knowledge = knowledge or RunbookIndex.empty()
+
+    def system_summary(self) -> dict[str, Any]:
+        incidents = self.store.list_incidents()
+        statuses = Counter(incident["status"] for incident in incidents)
+        topology = self.store.topology()
+        evaluations = self.store.topology_evaluations()
+        latest = evaluations[-1] if evaluations else None
+        return {
+            "service": "vajramesh",
+            "version": __version__,
+            "mode": "local-first",
+            "generated_at": datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+            "incidents": {
+                "total": len(incidents),
+                "open": sum(value for key, value in statuses.items() if key != "verified"),
+                "verified": statuses["verified"],
+            },
+            "topology": {
+                "nodes": len(topology["nodes"]),
+                "edges": len(topology["edges"]),
+                "evaluations": len(evaluations),
+                "latest_exact_match": latest["exact_match"] if latest else None,
+            },
+            "knowledge": {
+                "documents": self.knowledge.document_count,
+                "sections": self.knowledge.section_count,
+                "action_capability": False,
+            },
+            "safety": {
+                "direct_execution": False,
+                "approval_required": True,
+                "retrieval_trust": "untrusted_reference",
+            },
+        }
 
     def search_knowledge(self, query: str, limit: int = 3) -> dict[str, Any]:
         response = self.knowledge.search(query, limit)

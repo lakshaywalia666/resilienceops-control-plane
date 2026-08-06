@@ -45,6 +45,16 @@ Updated: 2026-08-06
 - Repository-scoped read-only SSH deploy key; no personal access token
 - Application synchronization is manual and restricted to `vajramesh-system`
 
+## Verified rollback drill
+
+- A reviewed drill PR declared unavailable image tag `0.3.1-drill`
+- Kubernetes kept the last-known-good replica ready while the replacement reached `ErrImagePull`
+- Incident `inc_38e48dd585bd` linked the Argo CD and Kubernetes evidence
+- OPA required human approval before remediation `rem_47bf7ccac2df` created its Git branch
+- A separate rollback PR passed CI, restored `0.3.0`, and was manually synchronized by Argo CD
+- Argo CD returned to `Synced / Healthy`; control-plane verification passed and a healthy checkout created zero incidents
+- The remediation audit record is `verified`
+
 ## Next milestone
 
-The private repository and least-privilege CI are live. The Helm-packaged control plane, digest-pinned OPA policy service, fail-closed adapter, Kubernetes server-side dry-run, and Argo CD Core controller are live on the gateway. Merge the declarative M2 configuration, create the manual-sync application, and demonstrate one reviewed rollback pull request followed by health/SLO verification. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until the working path demonstrates a concrete need for each component.
+M2 is complete. Start M3 with workload identity and one focused runtime-security evidence path in the isolated VajraRange lab. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until the working path demonstrates a concrete need for each component.

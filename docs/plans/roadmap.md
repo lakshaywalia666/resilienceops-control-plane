@@ -32,9 +32,9 @@ Operational hardening achieved: the SQLite control-plane state has a consistent 
 - OPA policy adapter and Kubernetes server-side dry run
 - Rollback PR followed by health/SLO verification
 
-Current increment: the Helm chart, digest-pinned OPA service, fail-closed adapter, manual-sync Argo CD Core application, and server-side validation path are implemented. Live reconciliation and the reviewed rollback exercise remain.
+Completed increment: the Helm chart, digest-pinned OPA service, fail-closed adapter, manual-sync Argo CD Core application, and server-side validation path are live. A controlled unavailable-image release retained the healthy replica, generated an evidence-linked OPA-approved remediation, and recovered through a separate reviewed rollback PR.
 
-Exit: no mutating action bypasses policy, approval, Git, or audit.
+Exit achieved: the drill completed policy, approval, Git review, manual reconciliation, health/SLO verification, and the final audit transition without a service interruption.
 
 ## M3 — security identity path
 

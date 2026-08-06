@@ -32,7 +32,7 @@
         var(--bg);
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
-    button, input { font: inherit; }
+    button, input, select { font: inherit; }
     button { cursor: pointer; }
     .shell { max-width: 1440px; margin: 0 auto; padding: 28px; }
     .topbar {
@@ -134,6 +134,24 @@
     }
     .search-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
     .search-form .button { min-height: 42px; color: #17120a; border-color: var(--accent); background: var(--accent); font-weight: 750; }
+    details { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
+    summary { color: var(--accent); cursor: pointer; font-size: 12px; font-weight: 750; }
+    .catalog-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .catalog-form label { display: grid; gap: 5px; color: var(--muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    .catalog-form input, .catalog-form select {
+      min-width: 0;
+      min-height: 38px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      outline: none;
+      color: var(--text);
+      background: #0d121c;
+    }
+    .catalog-form input:focus, .catalog-form select:focus { border-color: var(--accent); }
+    .catalog-form .wide { grid-column: 1 / -1; }
+    .catalog-form .button { justify-self: start; color: #17120a; border-color: var(--accent); background: var(--accent); font-weight: 750; }
+    .catalog-state { margin-top: 10px; }
     .boundary {
       display: flex;
       flex-wrap: wrap;
@@ -199,6 +217,8 @@
       .metric { min-height: 104px; padding: 14px; }
       .metric-value { font-size: 26px; }
       .search-form { flex-direction: column; }
+      .catalog-form { grid-template-columns: 1fr; }
+      .catalog-form .wide { grid-column: auto; }
       .evaluation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .updated { white-space: normal; }
     }
@@ -231,6 +251,31 @@
 
     <section class="grid">
       <div class="column">
+        <article class="panel">
+          <header class="panel-head"><div><h3>Developer service catalog</h3><span>Ownership, SLO and evidence-backed readiness</span></div><span id="catalog-total">0 services</span></header>
+          <div class="panel-body">
+            <ul class="list" id="catalog"><li class="empty">No services registered yet</li></ul>
+            <details>
+              <summary>Register service metadata</summary>
+              <form class="catalog-form" id="catalog-form">
+                <label>Service ID<input name="service_id" pattern="[a-z][a-z0-9._-]{0,63}" maxlength="64" required></label>
+                <label>Display name<input name="name" minlength="2" maxlength="100" required></label>
+                <label>Owner<input name="owner" minlength="2" maxlength="100" required></label>
+                <label>Lifecycle<select name="lifecycle"><option value="production">Production</option><option value="experimental">Experimental</option><option value="deprecated">Deprecated</option></select></label>
+                <label>Tier<select name="tier"><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="4">Tier 4</option></select></label>
+                <label>Data class<select name="data_classification"><option value="internal">Internal</option><option value="confidential">Confidential</option><option value="restricted">Restricted</option><option value="public">Public</option></select></label>
+                <label>Cluster<input name="cluster" value="gateway-lab" required></label>
+                <label>Namespace<input name="namespace" required></label>
+                <label class="wide">Repository (optional)<input name="repository" placeholder="GitHub HTTPS repository URL"></label>
+                <label class="wide">Runbook (optional)<input name="runbook" placeholder="docs/runbooks/service.md"></label>
+                <label>SLO percent (optional)<input name="slo_target" type="number" min="90" max="100" step="0.01" placeholder="99.9"></label>
+                <button class="button wide" type="submit">Register metadata</button>
+              </form>
+              <p class="empty catalog-state" id="catalog-form-state">Metadata only · no repository, cluster or cloud resource is created.</p>
+            </details>
+          </div>
+        </article>
+
         <article class="panel">
           <header class="panel-head"><div><h3>Cited operational explanation</h3><span>Deterministic extractive claims · no execution capability</span></div><span id="search-state">Ready</span></header>
           <div class="panel-body">
@@ -277,6 +322,15 @@
     };
     const api = async (path) => {
       const response = await fetch(path, { headers: { "Accept": "application/json" }, cache: "no-store" });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || `Request failed: ${response.status}`);
+      return body;
+    };
+    const apiPost = async (path, value) => {
+      const response = await fetch(path, {
+        method: "POST", headers: { "Accept": "application/json", "Content-Type": "application/json" },
+        cache: "no-store", body: JSON.stringify(value)
+      });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || `Request failed: ${response.status}`);
       return body;
@@ -333,6 +387,18 @@
       });
       replace(byId("audit"), items.length ? items : [element("li", "empty", "No audit records")]);
     };
+    const renderCatalog = (catalog) => {
+      text("catalog-total", `${catalog.count} service${catalog.count === 1 ? "" : "s"}`);
+      const items = catalog.items.map((service) => {
+        const item = element("li", "list-item");
+        const content = element("div", "");
+        content.append(element("div", "primary", service.name));
+        content.append(element("div", "secondary", `${service.owner} · tier ${service.tier} · ${service.cluster}/${service.namespace} · ${service.scorecard.passed}/${service.scorecard.total} checks`));
+        item.append(content, element("span", `state ${service.scorecard.status}`, `${service.scorecard.score}% ${service.scorecard.status.replaceAll("_", " ")}`));
+        return item;
+      });
+      replace(byId("catalog"), items.length ? items : [element("li", "empty", "No services registered yet")]);
+    };
     const renderResults = (response) => {
       const nodes = response.claims.map((claim, index) => {
         const node = element("article", "result");
@@ -350,9 +416,9 @@
       status.textContent = "Refreshing";
       status.classList.remove("error");
       try {
-        const [summary, incidents, topology, evaluations, audit] = await Promise.all([
+        const [summary, incidents, topology, evaluations, audit, catalog] = await Promise.all([
           api("/api/v1/system/summary"), api("/api/v1/incidents"), api("/api/v1/topology"),
-          api("/api/v1/topology/evaluations"), api("/api/v1/audit")
+          api("/api/v1/topology/evaluations"), api("/api/v1/audit"), api("/api/v1/catalog/services")
         ]);
         text("incident-count", summary.incidents.total);
         text("incident-context", `${summary.incidents.open} open · ${summary.incidents.verified} verified`);
@@ -367,6 +433,7 @@
         renderIncidents(incidents.items);
         renderTopology(topology, evaluations.items);
         renderAudit(audit.items);
+        renderCatalog(catalog);
         status.textContent = "Live";
       } catch (error) {
         status.textContent = "Unavailable";
@@ -383,6 +450,23 @@
       } catch (error) {
         replace(byId("results"), [element("p", "empty error-text", error.message)]);
         text("search-state", "Failed");
+      }
+    });
+    byId("catalog-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+      values.tier = Number(values.tier);
+      values.repository = values.repository || null;
+      values.runbook = values.runbook || null;
+      values.slo_target = values.slo_target ? Number(values.slo_target) : null;
+      text("catalog-form-state", "Registering metadata");
+      try {
+        await apiPost("/api/v1/catalog/services", values);
+        event.currentTarget.reset();
+        text("catalog-form-state", "Service registered and scorecard evaluated");
+        await load();
+      } catch (error) {
+        text("catalog-form-state", error.message);
       }
     });
     byId("refresh").addEventListener("click", load);

@@ -18,6 +18,11 @@ def new_id(prefix: str) -> str:
 
 RESOURCE_ID = re.compile(r"^[a-z0-9][a-z0-9._:/-]{0,199}$")
 TYPE_NAME = re.compile(r"^[a-z][a-z0-9._-]{0,63}$")
+OWNER_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._@/-]{1,99}$")
+GITHUB_REPOSITORY = re.compile(
+    r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/?$"
+)
+RUNBOOK_PATH = re.compile(r"^docs/runbooks/[a-z0-9][a-z0-9.-]*\.md$")
 
 
 def _validate_timestamp(value: Any, field_name: str) -> str:
@@ -103,6 +108,101 @@ class ActionRequest:
         if not 0 <= confidence <= 1:
             raise ValueError("confidence must be between 0 and 1")
         return cls(**{**value, "confidence": confidence})
+
+
+@dataclass(frozen=True)
+class ServiceRegistration:
+    service_id: str
+    name: str
+    owner: str
+    lifecycle: str
+    tier: int
+    data_classification: str
+    cluster: str
+    namespace: str
+    repository: str | None = None
+    runbook: str | None = None
+    slo_target: float | None = None
+
+    @classmethod
+    def from_dict(cls, value: dict[str, Any]) -> "ServiceRegistration":
+        if not isinstance(value, dict):
+            raise ValueError("service registration must be an object")
+        required = (
+            "service_id",
+            "name",
+            "owner",
+            "lifecycle",
+            "tier",
+            "data_classification",
+            "cluster",
+            "namespace",
+        )
+        missing = [key for key in required if key not in value]
+        if missing:
+            raise ValueError(f"missing service fields: {', '.join(missing)}")
+        allowed = {item.name for item in cls.__dataclass_fields__.values()}
+        unknown = set(value) - allowed
+        if unknown:
+            raise ValueError(f"unknown service fields: {', '.join(sorted(unknown))}")
+        service_id = value["service_id"]
+        name = value["name"]
+        owner = value["owner"]
+        lifecycle = value["lifecycle"]
+        tier = value["tier"]
+        classification = value["data_classification"]
+        cluster = value["cluster"]
+        namespace = value["namespace"]
+        if not isinstance(service_id, str) or not TYPE_NAME.fullmatch(service_id):
+            raise ValueError("service_id must be a lowercase service identifier")
+        if not isinstance(name, str) or not 2 <= len(name) <= 100:
+            raise ValueError("name must contain between 2 and 100 characters")
+        if not isinstance(owner, str) or not OWNER_NAME.fullmatch(owner):
+            raise ValueError("owner must contain between 2 and 100 safe characters")
+        if lifecycle not in {"experimental", "production", "deprecated"}:
+            raise ValueError("lifecycle must be experimental, production, or deprecated")
+        if isinstance(tier, bool) or not isinstance(tier, int) or not 1 <= tier <= 4:
+            raise ValueError("tier must be an integer between 1 and 4")
+        if classification not in {"public", "internal", "confidential", "restricted"}:
+            raise ValueError(
+                "data_classification must be public, internal, confidential, or restricted"
+            )
+        for field_name, item in (("cluster", cluster), ("namespace", namespace)):
+            if not isinstance(item, str) or not TYPE_NAME.fullmatch(item):
+                raise ValueError(f"{field_name} must be a lowercase platform identifier")
+        repository = value.get("repository")
+        if repository is not None and (
+            not isinstance(repository, str) or not GITHUB_REPOSITORY.fullmatch(repository)
+        ):
+            raise ValueError("repository must be null or an HTTPS GitHub repository URL")
+        runbook = value.get("runbook")
+        if runbook is not None and (
+            not isinstance(runbook, str) or not RUNBOOK_PATH.fullmatch(runbook)
+        ):
+            raise ValueError("runbook must be null or a docs/runbooks Markdown path")
+        slo_target = value.get("slo_target")
+        if slo_target is not None:
+            if isinstance(slo_target, bool) or not isinstance(slo_target, (int, float)):
+                raise ValueError("slo_target must be null or a number")
+            slo_target = float(slo_target)
+            if not 90 <= slo_target <= 100:
+                raise ValueError("slo_target must be between 90 and 100 percent")
+        return cls(
+            service_id=service_id,
+            name=name,
+            owner=owner,
+            lifecycle=lifecycle,
+            tier=tier,
+            data_classification=classification,
+            cluster=cluster,
+            namespace=namespace,
+            repository=repository,
+            runbook=runbook,
+            slo_target=slo_target,
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
 
 
 @dataclass(frozen=True)

@@ -14,7 +14,7 @@ from .service import VajraMeshService
 def openapi_document() -> dict[str, Any]:
     return {
         "openapi": "3.1.0",
-        "info": {"title": "VajraMesh API", "version": "1.0.0"},
+        "info": {"title": "VajraMesh API", "version": "1.1.0"},
         "paths": {
             "/": {"get": {"summary": "Read-only operator console"}},
             "/health": {"get": {"summary": "Health check"}},
@@ -48,6 +48,13 @@ def openapi_document() -> dict[str, Any]:
             "/api/v1/knowledge/explain": {
                 "get": {"summary": "Build a deterministic explanation from cited evidence"}
             },
+            "/api/v1/catalog/services": {
+                "get": {"summary": "List evidence-backed service scorecards"},
+                "post": {"summary": "Register service metadata without provisioning resources"},
+            },
+            "/api/v1/catalog/services/{service_id}": {
+                "get": {"summary": "Read a service and its evidence-backed scorecard"}
+            },
             "/api/v1/demo": {"post": {"summary": "Run the complete local demonstration"}},
         },
     }
@@ -55,7 +62,7 @@ def openapi_document() -> dict[str, Any]:
 
 def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
-        server_version = "VajraMesh/1.0.0"
+        server_version = "VajraMesh/1.1.0"
 
         def log_message(self, format: str, *args: Any) -> None:
             request = urlsplit(self.path)
@@ -113,6 +120,9 @@ def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
             if path == "/api/v1/system/summary":
                 self._send(HTTPStatus.OK, service.system_summary())
                 return
+            if path == "/api/v1/catalog/services":
+                self._send(HTTPStatus.OK, service.catalog_services())
+                return
             if path == "/api/v1/incidents":
                 self._send(HTTPStatus.OK, {"items": service.store.list_incidents()})
                 return
@@ -167,6 +177,13 @@ def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
                 else:
                     self._send(HTTPStatus.OK, incident)
                 return
+            match = re.fullmatch(r"/api/v1/catalog/services/([^/]+)", path)
+            if match:
+                try:
+                    self._send(HTTPStatus.OK, service.catalog_service(match.group(1)))
+                except LookupError as exc:
+                    self._send(HTTPStatus.NOT_FOUND, {"error": str(exc)})
+                return
             if path == "/api/v1/audit":
                 self._send(HTTPStatus.OK, {"items": service.store.audit_records()})
                 return
@@ -177,6 +194,9 @@ def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
                 path = urlsplit(self.path).path
                 if path == "/api/v1/events":
                     self._send(HTTPStatus.CREATED, service.ingest(self._body()))
+                    return
+                if path == "/api/v1/catalog/services":
+                    self._send(HTTPStatus.CREATED, service.register_catalog_service(self._body()))
                     return
                 if path == "/api/v1/topology":
                     self._send(HTTPStatus.OK, service.ingest_topology(self._body()))

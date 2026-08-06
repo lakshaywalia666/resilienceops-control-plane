@@ -15,7 +15,7 @@ Updated: 2026-08-06
 
 ## Live application
 
-- `vajramesh/control-plane:1.0.0`
+- `vajramesh/control-plane:1.1.0`
 - One restricted, non-root replica
 - Remediation policy evaluated by digest-pinned OPA `1.17.0`; adapter errors deny requests
 - 100m CPU / 128 MiB request; 500m CPU / 256 MiB limit
@@ -63,9 +63,9 @@ Updated: 2026-08-06
 - All four first-party images carry OCI source, version, and full Git revision labels
 - Syft `1.50.0` generated SPDX JSON SBOMs with 127 payment, 104 control-plane, 106 OpenTelemetry-adapter, and 104 Falco-adapter packages
 - Cosign `3.1.3` signed separate offline evidence envelopes with an encrypted lab key stored outside the repository
-- Payment evidence binds commit `b06dfd67753ba206ecebd8a1ed90cecdf42c7d46`; current control-plane evidence binds commit `646e9d06e108784daa8e0af62a5a70cf48203785`; both adapter sets bind commit `79e5da92c6cc569e946eae633a870e1a263f92ff`
+- Payment evidence binds commit `b06dfd67753ba206ecebd8a1ed90cecdf42c7d46`; current control-plane evidence binds commit `d2ac410f8ea87ca7effdc6a2b876304a5bf15c15`; both adapter sets bind commit `79e5da92c6cc569e946eae633a870e1a263f92ff`
 - Each envelope binds the Docker image identifier, live K3s image ID, SBOM SHA-256, package count, and canonical public-key SHA-256
-- Control-plane `1.0.0` verification produced `evt_supply_765c55bccf9f6b629dce` and incident `inc_1ff4fa3edf09`; payment evidence remains `evt_supply_b6f0320d4834bd7d1023`
+- Control-plane `1.1.0` verification produced `evt_supply_eb354d800431a1791924` and incident `inc_13f93e2003dd`; payment evidence remains `evt_supply_b6f0320d4834bd7d1023`
 - OpenTelemetry-adapter verification produced `evt_supply_1d2673956440eecf06bb` and incident `inc_e75967cd9123`; Falco-adapter verification produced `evt_supply_cb3e5a6291c2d51eea7c` and incident `inc_7729054f0e43`
 - Signature, public key, SBOM structure/hash, package count, and live image ID all fail closed on mismatch
 - No registry, paid cloud service, Kubernetes permission, or continuously running scanner was added
@@ -100,7 +100,7 @@ Updated: 2026-08-06
 
 ## Live M5 cited assistance and operator console
 
-- Seven reviewed runbooks are split into 38 heading-aware sections at process start; only direct, bounded UTF-8 Markdown files in the packaged allowlist are accepted
+- Eight reviewed runbooks are split into 42 heading-aware sections at process start; only direct, bounded UTF-8 Markdown files in the packaged allowlist are accepted
 - A dependency-free deterministic ranker returns stable `docs/runbooks/...#section` citations and bounded excerpts
 - Every response is `retrieval_evidence` with `action_capability: false`; every excerpt is `untrusted_reference` with `instructions_allowed: false`
 - The `cited_explanation` response builds only deterministic extractive claims; each claim is a substring of evidence and carries one stable citation
@@ -112,11 +112,23 @@ Updated: 2026-08-06
 - The live backup query ranked `docs/runbooks/control-plane-backup.md#create-and-verify` first and created a hashed `knowledge.searched` audit record
 - The same private service provides a responsive operator console for live incident, topology, evaluation, audit, and cited-explanation data
 - Browser content is `no-store`, frame and referrer denied, same-origin only, and guarded by a default-deny Content Security Policy; API values are rendered as text rather than injected markup
-- Signed control-plane evidence binds source commit `bc84fc63e6094a1cf1ec3119b5ff68034b4fbcc4`, the 104-package SBOM, and live image ID `sha256:912345010b8f675099f295ef1eb618a4d11b8f17ec451a0683ba7abef74af85c`
+- Historical `1.0.0` signed control-plane evidence binds source commit `bc84fc63e6094a1cf1ec3119b5ff68034b4fbcc4`, the 104-package SBOM, and live image ID `sha256:912345010b8f675099f295ef1eb618a4d11b8f17ec451a0683ba7abef74af85c`
 - The post-release backup restored with 10 topology nodes, 10 edges, 3 evaluations, 132 events, 35 incidents, and 125 audit records
 - Control-plane usage measured about 4m CPU / 21 MiB; the gateway measured about 189m CPU / 1.86 GiB total
 - No language model, vector database, separate frontend service, GPU time, cloud resource, new credential, or direct execution path was added
 
+## Live M6 developer service catalog
+
+- The private portal and API persist bounded service metadata for `control-plane` and `payment-service`; registration cannot create repositories, clusters, namespaces, credentials, or cloud resources
+- Seven deterministic checks combine ownership, repository, reviewed runbook, declared SLO, observed topology, verified workload identity, and signed deployment evidence
+- Both registered services score `86% gold` with six of seven checks passing; the missing workload-identity evidence remains an explicit scorecard gap
+- The system summary reports two registered services and two meeting the baseline, with `action_capability: false`
+- Each registration produced a `catalog.service_registered` audit record without storing credentials or request bodies
+- The `1.1.0` signed evidence binds source commit `d2ac410f8ea87ca7effdc6a2b876304a5bf15c15`, image ID `sha256:c6554d78456d3e013ecab44aced890296538549ffe344fc99de3c663b2cf05ee`, image build digest `sha256:fa55869ec1d958ed6896abeef506af99c38287ee8347168b2762ac562e28ce4a`, and a 104-package SPDX SBOM
+- The post-release backup restored equivalently with two catalog records, 138 events, 37 incidents, 135 audit records, 10 topology nodes, 10 edges, and three evaluations
+- All 19 active pods were ready with zero restarts; control-plane usage measured about 34m CPU / 21 MiB
+- No paid service, cloud resource, GPU time, new credential, or provisioning capability was added
+
 ## Next milestone
 
-Treat the 1.0 local core as the stable baseline. Select the next material proof from observed operator use: either a physically separate low-cost cluster or a developer workflow around the existing evidence contracts. Compare a small local model only if a new versioned suite exposes a measured quality gap. Keep GPU time, cloud agents, PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until a benchmark demonstrates a concrete need.
+Add a deterministic, non-executable preview for one production-ready Python API golden path, then define the policy and approval contract that would guard repository or environment creation. Keep GPU time, cloud agents, PostgreSQL, NATS, Prometheus, Grafana, Loki, and Tempo on demand until a benchmark demonstrates a concrete need.

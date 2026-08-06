@@ -11,6 +11,7 @@ from .models import (
     ActionRequest,
     BlastRadiusEvaluationRequest,
     Event,
+    ServiceRegistration,
     TopologyEdge,
     TopologyNode,
 )
@@ -37,6 +38,7 @@ class VajraMeshService:
         statuses = Counter(incident["status"] for incident in incidents)
         topology = self.store.topology()
         evaluations = self.store.topology_evaluations()
+        catalog = self.catalog_services()["items"]
         latest = evaluations[-1] if evaluations else None
         return {
             "service": "vajramesh",
@@ -61,6 +63,14 @@ class VajraMeshService:
                 "explanation_mode": "deterministic_extractive",
                 "poisoned_document_defense": True,
             },
+            "catalog": {
+                "registered_services": len(catalog),
+                "meeting_baseline": sum(
+                    item["scorecard"]["status"] in {"gold", "silver"}
+                    for item in catalog
+                ),
+                "action_capability": False,
+            },
             "safety": {
                 "direct_execution": False,
                 "approval_required": True,
@@ -83,6 +93,85 @@ class VajraMeshService:
             },
         )
         return response
+
+    def register_catalog_service(self, payload: dict[str, Any]) -> dict[str, Any]:
+        registration = ServiceRegistration.from_dict(payload)
+        stored = self.store.register_catalog_service(registration.to_dict())
+        return self._catalog_entry(stored)
+
+    def catalog_services(self) -> dict[str, Any]:
+        items = [self._catalog_entry(item) for item in self.store.catalog_services()]
+        return {
+            "items": items,
+            "count": len(items),
+            "registration_effect": "metadata_only",
+            "action_capability": False,
+        }
+
+    def catalog_service(self, service_id: str) -> dict[str, Any]:
+        item = self.store.catalog_service(service_id)
+        if not item:
+            raise LookupError("catalog service not found")
+        return self._catalog_entry(item)
+
+    def _catalog_entry(self, item: dict[str, Any]) -> dict[str, Any]:
+        evidence = self.store.catalog_service_evidence(item["name"])
+        checks = [
+            {"id": "ownership", "label": "Owner assigned", "passed": bool(item["owner"])},
+            {
+                "id": "repository",
+                "label": "Source repository linked",
+                "passed": bool(item["repository"]),
+            },
+            {
+                "id": "runbook",
+                "label": "Reviewed runbook available",
+                "passed": bool(item["runbook"] and item["runbook"] in self.knowledge.source_paths),
+            },
+            {
+                "id": "slo",
+                "label": "SLO target declared",
+                "passed": item["slo_target"] is not None,
+            },
+            {
+                "id": "topology",
+                "label": "Observed in digital twin",
+                "passed": evidence["topology_observed"],
+            },
+            {
+                "id": "identity",
+                "label": "Workload identity verified",
+                "passed": evidence["workload_identity_verified"],
+            },
+            {
+                "id": "supply_chain",
+                "label": "Signed deployment attested",
+                "passed": evidence["signed_supply_chain"],
+            },
+        ]
+        passed = sum(check["passed"] for check in checks)
+        score = round(passed / len(checks) * 100)
+        status = (
+            "gold"
+            if score >= 85
+            else "silver"
+            if score >= 70
+            else "bronze"
+            if score >= 50
+            else "needs_attention"
+        )
+        return {
+            **item,
+            "scorecard": {
+                "score": score,
+                "status": status,
+                "passed": passed,
+                "total": len(checks),
+                "checks": checks,
+            },
+            "operational_evidence": evidence,
+            "action_capability": False,
+        }
 
     def explain_knowledge(self, query: str, limit: int = 3) -> dict[str, Any]:
         response = self.knowledge.explain(query, limit)

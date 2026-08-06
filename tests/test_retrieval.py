@@ -29,7 +29,7 @@ class RunbookRetrievalTest(unittest.TestCase):
         second = index.search("control-plane backup restore verification", 3)
 
         self.assertEqual(first, second)
-        self.assertEqual(7, index.document_count)
+        self.assertEqual(8, index.document_count)
         self.assertGreater(index.section_count, index.document_count)
         self.assertEqual(
             "docs/runbooks/control-plane-backup.md", first["results"][0]["source_path"]

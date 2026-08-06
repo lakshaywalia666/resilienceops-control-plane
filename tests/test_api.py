@@ -53,7 +53,7 @@ class ApiTest(unittest.TestCase):
 
     def test_health_and_complete_demo(self) -> None:
         self.assertEqual("ok", self.get("/health")["status"])
-        self.assertEqual("1.0.0", self.get("/openapi.json")["info"]["version"])
+        self.assertEqual("1.1.0", self.get("/openapi.json")["info"]["version"])
         demo = self.post("/api/v1/demo")
         incident = self.get(f"/api/v1/incidents/{demo['incident']['incident_id']}")
 
@@ -160,6 +160,33 @@ class ApiTest(unittest.TestCase):
         self.assertNotIn(query, json.dumps(audit))
         self.assertEqual(64, len(audit["detail"]["query_sha256"]))
 
+    def test_service_registration_returns_an_evidence_backed_scorecard(self) -> None:
+        created = self.post(
+            "/api/v1/catalog/services",
+            {
+                "service_id": "payment-service",
+                "name": "payment-service",
+                "owner": "Payments Platform",
+                "lifecycle": "production",
+                "tier": 1,
+                "data_classification": "confidential",
+                "cluster": "gateway-lab",
+                "namespace": "vajrarange",
+                "repository": "https://github.com/lakshaywalia666/VajraMesh",
+                "runbook": "docs/runbooks/m3-identity-runtime-evidence.md",
+                "slo_target": 99.9,
+            },
+        )
+
+        self.assertEqual("payment-service", created["service_id"])
+        self.assertEqual(7, created["scorecard"]["total"])
+        self.assertFalse(created["action_capability"])
+        catalog = self.get("/api/v1/catalog/services")
+        self.assertEqual(1, catalog["count"])
+        detail = self.get("/api/v1/catalog/services/payment-service")
+        self.assertEqual("Payments Platform", detail["owner"])
+        self.assertEqual("metadata_only", catalog["registration_effect"])
+
     def test_operator_dashboard_is_same_origin_read_only_and_csp_hardened(self) -> None:
         status, headers, body = self.get_raw("/")
 
@@ -172,20 +199,23 @@ class ApiTest(unittest.TestCase):
         self.assertIn("VajraMesh Operator Console", body)
         self.assertIn("/api/v1/system/summary", body)
         self.assertIn("/api/v1/knowledge/explain", body)
+        self.assertIn("/api/v1/catalog/services", body)
         self.assertNotIn("innerHTML", body)
         self.assertNotIn("https://", body)
 
     def test_system_summary_exposes_counts_without_action_capability(self) -> None:
         summary = self.get("/api/v1/system/summary")
 
-        self.assertEqual("1.0.0", summary["version"])
+        self.assertEqual("1.1.0", summary["version"])
         self.assertEqual("local-first", summary["mode"])
         self.assertEqual(0, summary["incidents"]["total"])
-        self.assertEqual(7, summary["knowledge"]["documents"])
-        self.assertEqual(38, summary["knowledge"]["sections"])
+        self.assertEqual(8, summary["knowledge"]["documents"])
+        self.assertEqual(42, summary["knowledge"]["sections"])
         self.assertFalse(summary["knowledge"]["action_capability"])
         self.assertEqual("deterministic_extractive", summary["knowledge"]["explanation_mode"])
         self.assertTrue(summary["knowledge"]["poisoned_document_defense"])
+        self.assertEqual(0, summary["catalog"]["registered_services"])
+        self.assertFalse(summary["catalog"]["action_capability"])
         self.assertFalse(summary["safety"]["direct_execution"])
 
 

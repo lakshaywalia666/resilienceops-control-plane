@@ -211,6 +211,10 @@ class RunbookIndex:
     def section_count(self) -> int:
         return len(self._sections)
 
+    @property
+    def source_paths(self) -> frozenset[str]:
+        return frozenset(section.source_path for section in self._sections)
+
     def search(self, query: str, limit: int = 3) -> dict[str, Any]:
         if not isinstance(query, str):
             raise ValueError("q must be a string")

@@ -5,7 +5,7 @@ Updated: 2026-08-06
 Completion is estimated by demonstrated capabilities, not file count or the
 number of installed tools.
 
-## Delivery-roadmap view: about 84%
+## Delivery-roadmap view: about 88%
 
 - M0 incident spine: complete.
 - M1 observable workload: core path complete; the full optional observability
@@ -22,8 +22,12 @@ number of installed tools.
   faithfulness, exclude retrieved poisoned instructions, and expose no action
   capability. A model comparison is intentionally deferred because the current
   versioned suite exposes no quality gap.
+- M6 internal developer platform: the first vertical is complete. Persistent
+  service registration and seven evidence-backed scorecard checks are available
+  through the private API and portal. Golden-path generation, environment
+  requests, and temporary access workflows remain.
 
-## Full research-vision view: about 55%
+## Full research-vision view: about 60%
 
 The original specification also includes a developer portal, larger service
 catalog, multiple data systems, full observability suite, multi-cloud fleet,
@@ -33,8 +37,8 @@ because placeholders or architecture documents are not running proof.
 
 ## Next proof point
 
-Treat the 1.0 local core as the stable baseline. The next material proof is a
-physically separate low-cost cluster or an operator/developer workflow chosen
-from observed use, not more placeholder infrastructure. Enable a small local
-model only if a new versioned suite shows a concrete quality gap. AWS, GCP, and
-GPU experiments remain unnecessary.
+Add a deterministic preview for one production-ready Python API golden path,
+then define the policy and approval contract that would guard repository or
+environment creation. Keep the preview non-executable until that state machine
+is tested. Enable a model only if a new versioned suite shows a quality gap;
+AWS, GCP, and GPU experiments remain unnecessary.

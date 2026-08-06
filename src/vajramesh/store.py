@@ -109,6 +109,22 @@ CREATE TABLE IF NOT EXISTS topology_evaluations (
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS topology_evaluations_root ON topology_evaluations(root_node_id);
+CREATE TABLE IF NOT EXISTS service_catalog (
+    service_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    owner TEXT NOT NULL,
+    lifecycle TEXT NOT NULL,
+    tier INTEGER NOT NULL,
+    data_classification TEXT NOT NULL,
+    cluster TEXT NOT NULL,
+    namespace TEXT NOT NULL,
+    repository TEXT,
+    runbook TEXT,
+    slo_target REAL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS service_catalog_owner ON service_catalog(owner);
 """
 
 
@@ -488,6 +504,88 @@ class Store:
             "SELECT * FROM topology_evaluations ORDER BY created_at, evaluation_id"
         ).fetchall()
         return [self._decode_topology_evaluation(row) for row in rows]
+
+    @synchronized
+    def register_catalog_service(self, value: dict[str, Any]) -> dict[str, Any]:
+        count = self.connection.execute("SELECT COUNT(*) FROM service_catalog").fetchone()[0]
+        if count >= 500:
+            raise ValueError("service catalog has reached the 500-service limit")
+        now = utc_now()
+        record = {**value, "created_at": now, "updated_at": now}
+        try:
+            with self.connection:
+                self.connection.execute(
+                    """INSERT INTO service_catalog
+                       (service_id, name, owner, lifecycle, tier, data_classification,
+                        cluster, namespace, repository, runbook, slo_target, created_at, updated_at)
+                       VALUES (:service_id, :name, :owner, :lifecycle, :tier,
+                               :data_classification, :cluster, :namespace, :repository,
+                               :runbook, :slo_target, :created_at, :updated_at)""",
+                    record,
+                )
+        except sqlite3.IntegrityError as exc:
+            raise ValueError("service_id is already registered") from exc
+        self.audit(
+            "developer-portal",
+            "catalog.service_registered",
+            record["service_id"],
+            {
+                "owner": record["owner"],
+                "lifecycle": record["lifecycle"],
+                "tier": record["tier"],
+                "cluster": record["cluster"],
+                "namespace": record["namespace"],
+            },
+        )
+        return record
+
+    @synchronized
+    def catalog_services(self) -> list[dict[str, Any]]:
+        rows = self.connection.execute(
+            "SELECT * FROM service_catalog ORDER BY tier, name, service_id"
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    @synchronized
+    def catalog_service(self, service_id: str) -> dict[str, Any] | None:
+        row = self.connection.execute(
+            "SELECT * FROM service_catalog WHERE service_id = ?", (service_id,)
+        ).fetchone()
+        return dict(row) if row else None
+
+    @synchronized
+    def catalog_service_evidence(self, service_name: str) -> dict[str, Any]:
+        event_rows = self.connection.execute(
+            "SELECT event_type, payload FROM events WHERE service = ? ORDER BY timestamp, event_id",
+            (service_name,),
+        ).fetchall()
+        payloads = [json.loads(row["payload"]) for row in event_rows]
+        topology_count = self.connection.execute(
+            """SELECT COUNT(*) FROM topology_nodes
+               WHERE kind = 'service' AND (name = ? OR node_id = ?)""",
+            (service_name, f"service:{service_name}"),
+        ).fetchone()[0]
+        open_incidents = self.connection.execute(
+            """SELECT COUNT(DISTINCT i.incident_id)
+               FROM incidents i
+               JOIN incident_events ie ON ie.incident_id = i.incident_id
+               JOIN events e ON e.event_id = ie.event_id
+               WHERE e.service = ? AND i.status NOT IN ('verified', 'closed')""",
+            (service_name,),
+        ).fetchone()[0]
+        return {
+            "event_count": len(event_rows),
+            "topology_observed": topology_count > 0,
+            "workload_identity_verified": any(
+                payload.get("workload_identity")
+                and payload.get("attributes", {}).get("identity_verified") is True
+                for payload in payloads
+            ),
+            "signed_supply_chain": any(
+                row["event_type"] == "deployment.attested" for row in event_rows
+            ),
+            "open_incidents": open_incidents,
+        }
 
     @synchronized
     def incident_for_event(self, event_id: str) -> dict[str, Any] | None:

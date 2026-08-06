@@ -69,3 +69,15 @@ Current increment achieved: control plane `0.8.0` retains the M4 topology contra
 Exit achieved locally: the evaluated assistance path produces faithful cited explanations, excludes poisoned instructions, and cannot execute tools directly.
 
 Current increment achieved: control plane `1.0.0` indexes 38 sections from seven reviewed local runbooks and serves a read-only operator console from the same private service. Ten versioned relevance, paraphrase, and prompt-injection cases score retrieval recall at three, citation coverage, explanation source coverage, extractive faithfulness, and safety at `1.0`, with mean reciprocal rank `0.95`. Two additional poisoned-document cases require the hostile document to be retrieved, detected, and excluded while retaining a safe cited claim; all poison metrics are `1.0`. Raw queries remain excluded from server logs and audit records. The deterministic baseline satisfies the current suite, so no model, vector store, GPU, cloud resource, credential, or frontend service was added.
+
+## M6 — internal developer platform
+
+- Persistent service catalog and ownership
+- Evidence-backed readiness scorecards
+- Golden-path repository templates
+- Policy-gated environment and database requests
+- Temporary privileged-access workflow
+
+Current increment achieved: control plane `1.1.0` accepts bounded metadata-only service registrations through the private API and portal. Seven deterministic checks join ownership, repository, reviewed runbook, SLO, digital-twin, verified workload-identity, and signed-deployment evidence. Registrations are audited and included in verified backups. No repository, namespace, database, deployment, cloud resource, credential, or privileged session is created by this endpoint.
+
+Next exit: preview one complete Python API golden path as a deterministic manifest, then require policy evaluation and explicit approval before any external repository or environment creation is implemented.

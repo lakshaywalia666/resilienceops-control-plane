@@ -63,6 +63,12 @@ switch ($Command) {
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         & kubectl --kubeconfig $Kubeconfig apply --server-side --force-conflicts -n argocd -f $ArgoInstall
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        & kubectl --kubeconfig $Kubeconfig apply -f (Join-Path $ProjectRoot 'infrastructure\argocd\configuration.yaml')
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        & kubectl --kubeconfig $Kubeconfig set env deployment/argocd-repo-server -n argocd ARGOCD_EXEC_TIMEOUT=5m
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        & kubectl --kubeconfig $Kubeconfig rollout restart statefulset/argocd-application-controller -n argocd
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         & kubectl --kubeconfig $Kubeconfig rollout status statefulset/argocd-application-controller -n argocd --timeout=300s
         & kubectl --kubeconfig $Kubeconfig rollout status deployment/argocd-repo-server -n argocd --timeout=300s
     }

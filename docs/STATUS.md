@@ -44,7 +44,7 @@ Updated: 2026-08-06
 - Argo CD Core `v3.4.2`; API server, UI, and SSO intentionally omitted
 - Four healthy controller pods use about 65 MiB combined at idle
 - Repository-scoped read-only SSH deploy key; no personal access token
-- Application synchronization is manual and restricted to `vajramesh-system`
+- Five applications are `Synced / Healthy`; synchronization is manual and restricted to the six declared workload and sensor namespaces
 
 ## Live M3 identity and runtime evidence
 

@@ -105,7 +105,9 @@ kubectl --kubeconfig $kubeconfig apply -f infrastructure/argocd/projects
 kubectl --kubeconfig $kubeconfig apply -f infrastructure/argocd/applications
 ```
 
-Sync in this order: `vajramesh-workloads`, `spire-crds`, `spire`, `falco`. Confirm each application is `Synced` and `Healthy` before continuing.
+Sync in this order: `vajramesh-workloads`, `spire-crds`, `spire`, `falco`, then
+`vajramesh-control-plane`. Confirm each application is `Synced` and `Healthy`
+before continuing.
 
 ## Rollback
 

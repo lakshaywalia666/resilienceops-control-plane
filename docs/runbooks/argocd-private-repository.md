@@ -12,6 +12,10 @@ Argo CD receives one repository-scoped, read-only SSH deploy key. The private ke
 ./scripts/gitops.ps1 RegisterRepository
 ```
 
+`InstallCore` sets a bounded five-minute repository-render timeout. This is
+needed for the hardened SPIRE chart on the gateway's constrained connection;
+it does not enable retries without limit or automated synchronization.
+
 After the chart and Argo manifests are merged to `main`, create the manual-sync application:
 
 ```powershell

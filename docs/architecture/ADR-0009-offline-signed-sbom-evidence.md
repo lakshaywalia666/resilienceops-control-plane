@@ -19,9 +19,10 @@ the evidence standard.
 
 ## Decision
 
-The implemented supply-chain slice covers `vajramesh/payment-service:0.5.0`
-and `vajramesh/control-plane:0.5.0`. Each image uses an offline signed evidence
-envelope:
+The implemented supply-chain slice covers `vajramesh/payment-service:0.5.0`,
+`vajramesh/control-plane:0.5.0`, `vajramesh/otel-adapter:0.3.0`, and
+`vajramesh/falco-adapter:0.2.0`. Each first-party runtime image uses an offline
+signed evidence envelope:
 
 1. The image carries OCI source, revision, and version labels.
 2. Syft `1.50.0` produces an SPDX JSON SBOM from the local Docker image.

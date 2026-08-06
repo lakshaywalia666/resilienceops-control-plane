@@ -30,7 +30,7 @@ def post_event(payload: dict[str, Any]) -> None:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "VajraMeshFalcoAdapter/0.1"
+    server_version = "VajraMeshFalcoAdapter/0.2"
     resolver = KubernetesPodResolver()
 
     def log_message(self, format: str, *args: Any) -> None:

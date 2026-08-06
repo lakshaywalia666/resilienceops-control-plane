@@ -187,7 +187,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: adapter
-          image: vajramesh/otel-adapter:0.2.0
+          image: vajramesh/otel-adapter:0.3.0
           imagePullPolicy: IfNotPresent
           env:
             - name: VAJRAMESH_CONTROL_PLANE_URL

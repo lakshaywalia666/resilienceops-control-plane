@@ -2,8 +2,9 @@
 
 ## Scope
 
-This runbook creates and verifies offline supply-chain evidence for the payment
-service and control plane. It does not create a registry, upload an image,
+This runbook creates and verifies offline supply-chain evidence for all four
+first-party runtime images: the payment service, control plane, OpenTelemetry
+adapter, and Falco adapter. It does not create a registry, upload an image,
 expose the gateway, scan user data, or use paid cloud resources.
 
 The encrypted private key is stored below
@@ -36,6 +37,12 @@ changes may be generated after that image revision.
 ./scripts/backup.ps1 CreateAndVerify
 ./scripts/image.ps1 BuildAndLoad
 ./scripts/cluster.ps1 DeployControlPlane
+
+./scripts/image.ps1 BuildAndLoadAdapter
+./scripts/cluster.ps1 DeployOtelPipeline
+
+./scripts/image.ps1 BuildAndLoadFalcoAdapter
+kubectl --kubeconfig "$env:USERPROFILE\.vajramesh\kubeconfigs\gateway.yaml" apply -f infrastructure/kubernetes/apps/runtime-security/deployment.yaml
 ```
 
 Confirm the selected rollout is ready before generating evidence. The
@@ -52,6 +59,14 @@ the repository or a live pod that is not running the configured version.
 ./scripts/supply-chain.ps1 GenerateControlPlane
 ./scripts/supply-chain.ps1 VerifyControlPlane
 ./scripts/supply-chain.ps1 VerifyAndEmitControlPlane
+
+./scripts/supply-chain.ps1 GenerateOtelAdapter
+./scripts/supply-chain.ps1 VerifyOtelAdapter
+./scripts/supply-chain.ps1 VerifyAndEmitOtelAdapter
+
+./scripts/supply-chain.ps1 GenerateFalcoAdapter
+./scripts/supply-chain.ps1 VerifyFalcoAdapter
+./scripts/supply-chain.ps1 VerifyAndEmitFalcoAdapter
 ```
 
 The evidence directory contains:

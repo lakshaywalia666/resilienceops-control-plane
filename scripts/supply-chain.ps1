@@ -8,7 +8,13 @@ param(
         'VerifyAndEmitPayment',
         'GenerateControlPlane',
         'VerifyControlPlane',
-        'VerifyAndEmitControlPlane'
+        'VerifyAndEmitControlPlane',
+        'GenerateOtelAdapter',
+        'VerifyOtelAdapter',
+        'VerifyAndEmitOtelAdapter',
+        'GenerateFalcoAdapter',
+        'VerifyFalcoAdapter',
+        'VerifyAndEmitFalcoAdapter'
     )]
     [string]$Command = 'VerifyPayment'
 )
@@ -51,8 +57,33 @@ $Targets = @{
         ServiceAccount = 'control-plane'
         BuildPaths = @('Dockerfile', 'src')
     }
+    OtelAdapter = [ordered]@{
+        Name = 'otel-adapter'
+        Repository = 'vajramesh/otel-adapter'
+        Version = '0.3.0'
+        Namespace = 'vajramesh-system'
+        Selector = 'app.kubernetes.io/name=otel-adapter'
+        Container = 'adapter'
+        ServiceAccount = 'default'
+        BuildPaths = @('agents/otel-adapter')
+    }
+    FalcoAdapter = [ordered]@{
+        Name = 'falco-adapter'
+        Repository = 'vajramesh/falco-adapter'
+        Version = '0.2.0'
+        Namespace = 'vajramesh-system'
+        Selector = 'app.kubernetes.io/name=falco-adapter'
+        Container = 'adapter'
+        ServiceAccount = 'falco-adapter'
+        BuildPaths = @('agents/falco-adapter')
+    }
 }
-$TargetName = if ($Command -like '*ControlPlane') { 'ControlPlane' } else { 'Payment' }
+$TargetName = switch -Wildcard ($Command) {
+    '*ControlPlane' { 'ControlPlane' }
+    '*OtelAdapter' { 'OtelAdapter' }
+    '*FalcoAdapter' { 'FalcoAdapter' }
+    default { 'Payment' }
+}
 $Target = $Targets[$TargetName]
 $Image = "$($Target.Repository):$($Target.Version)"
 $EvidenceRoot = Join-Path $ProjectRoot "evidence\supply-chain\$($Target.Name)\$($Target.Version)"
@@ -333,6 +364,8 @@ switch ($Command) {
     }
     'GeneratePayment' { Invoke-Generation }
     'GenerateControlPlane' { Invoke-Generation }
+    'GenerateOtelAdapter' { Invoke-Generation }
+    'GenerateFalcoAdapter' { Invoke-Generation }
     'VerifyPayment' {
         $LiveDigest = Get-LiveImageDigest
         Invoke-Verification -LiveDigest $LiveDigest | ConvertTo-Json -Depth 8
@@ -341,6 +374,16 @@ switch ($Command) {
         $LiveDigest = Get-LiveImageDigest
         Invoke-Verification -LiveDigest $LiveDigest | ConvertTo-Json -Depth 8
     }
+    'VerifyOtelAdapter' {
+        $LiveDigest = Get-LiveImageDigest
+        Invoke-Verification -LiveDigest $LiveDigest | ConvertTo-Json -Depth 8
+    }
+    'VerifyFalcoAdapter' {
+        $LiveDigest = Get-LiveImageDigest
+        Invoke-Verification -LiveDigest $LiveDigest | ConvertTo-Json -Depth 8
+    }
     'VerifyAndEmitPayment' { Invoke-Emission }
     'VerifyAndEmitControlPlane' { Invoke-Emission }
+    'VerifyAndEmitOtelAdapter' { Invoke-Emission }
+    'VerifyAndEmitFalcoAdapter' { Invoke-Emission }
 }

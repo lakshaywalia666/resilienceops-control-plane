@@ -65,7 +65,7 @@ def metric_events(message: ExportMetricsServiceRequest) -> list[dict[str, Any]]:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "VajraMeshOTLPAdapter/0.1"
+    server_version = "VajraMeshOTLPAdapter/0.3"
 
     def log_message(self, format: str, *args: Any) -> None:
         print(f"{self.address_string()} - {format % args}", flush=True)

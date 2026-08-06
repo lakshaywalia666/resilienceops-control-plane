@@ -31,7 +31,7 @@ Updated: 2026-08-06
 - `vajramesh/payment-service:0.5.0` in the isolated `vajrarange` namespace
 - OpenTelemetry Python SDK `1.44.0` with nested checkout, deployment, database, and SLO spans
 - Standard OTLP/HTTP exports traces and metrics to an OpenTelemetry Collector
-- Digest-pinned Collector `0.158.0` batches into `vajramesh/otel-adapter:0.2.0`
+- Digest-pinned Collector `0.158.0` batches into `vajramesh/otel-adapter:0.3.0`
 - A pure evaluator compares raw checkout measurements with fixed lab objectives
 - Healthy checkout verification produces zero incidents
 - Controlled bad-release verification produces two tagged span events and two evaluator-generated metric events on one trace
@@ -52,20 +52,21 @@ Updated: 2026-08-06
 - SPIRE server `1.15.2`, one agent, and the SPIFFE CSI driver issue identities only in explicitly labeled namespaces
 - Payment `/identity` verifies `spiffe://vajramesh.local/ns/vajrarange/sa/payment-service` and exposes no credential material
 - Falco `0.44.1` uses the modern eBPF driver with bounded capabilities and one custom decoy-file rule
-- `vajramesh/falco-adapter:0.1.0` has read-only `get pod` permission in `vajrarange`
+- `vajramesh/falco-adapter:0.2.0` has read-only `get pod` permission in `vajrarange`
 - Adapter verifies the immutable pod UID and derives identity from the Kubernetes service account before ingestion
 - Repeated Falco delivery is idempotent; a Kubernetes-verified identity contributes a bounded ranking bonus
 - Controlled decoy read created incident `inc_0831ca2e3a25` with `runtime-probe` ranked first at `0.99`
-- Measured node usage after deployment: about 239m CPU and 1.85 GiB memory total (2% CPU, 12% memory)
+- Measured node usage after deployment: about 214m CPU and 1.87 GiB memory total (2% CPU, 12% memory)
 
 ## Live M3 supply-chain evidence
 
-- Payment and control-plane images carry OCI source, version, and full Git revision labels
-- Syft `1.50.0` generated 127-package payment and 104-package control-plane SPDX JSON SBOMs
+- All four first-party images carry OCI source, version, and full Git revision labels
+- Syft `1.50.0` generated SPDX JSON SBOMs with 127 payment, 104 control-plane, 106 OpenTelemetry-adapter, and 104 Falco-adapter packages
 - Cosign `3.1.3` signed separate offline evidence envelopes with an encrypted lab key stored outside the repository
-- Payment evidence binds commit `b06dfd67753ba206ecebd8a1ed90cecdf42c7d46`; control-plane evidence binds commit `9404e32b589b3f363a179898e03f9ad1f5a4300a`
+- Payment evidence binds commit `b06dfd67753ba206ecebd8a1ed90cecdf42c7d46`; control-plane evidence binds commit `9404e32b589b3f363a179898e03f9ad1f5a4300a`; both adapter sets bind commit `79e5da92c6cc569e946eae633a870e1a263f92ff`
 - Each envelope binds the Docker image identifier, live K3s image ID, SBOM SHA-256, package count, and canonical public-key SHA-256
-- Control-plane verification produced `evt_supply_65c3e96bfee1791cf6b6` and low-severity evidence incident `inc_a1144c49e361`; payment evidence remains `evt_supply_b6f0320d4834bd7d1023`
+- Control-plane verification produced `evt_supply_65c3e96bfee1791cf6b6`; payment evidence remains `evt_supply_b6f0320d4834bd7d1023`
+- OpenTelemetry-adapter verification produced `evt_supply_1d2673956440eecf06bb` and incident `inc_e75967cd9123`; Falco-adapter verification produced `evt_supply_cb3e5a6291c2d51eea7c` and incident `inc_7729054f0e43`
 - Signature, public key, SBOM structure/hash, package count, and live image ID all fail closed on mismatch
 - No registry, paid cloud service, Kubernetes permission, or continuously running scanner was added
 
@@ -81,4 +82,4 @@ Updated: 2026-08-06
 
 ## Next milestone
 
-The payment and control-plane supply-chain evidence is complete. Extend the same signed, digest-bound evidence to the two first-party adapters before deciding whether a registry-backed signature and admission policy are justified. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, Tempo, cloud resources, and GPU time on demand until the working path demonstrates a concrete need.
+The offline signed, digest-bound evidence path now covers every first-party runtime image. Consolidate the completed M3 identity, runtime, and supply-chain path before deciding whether a registry-backed signature and admission policy are justified. Keep PostgreSQL, NATS, Prometheus, Grafana, Loki, Tempo, cloud resources, and GPU time on demand until the working path demonstrates a concrete need.

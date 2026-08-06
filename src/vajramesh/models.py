@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from typing import Any
@@ -12,6 +14,30 @@ def utc_now() -> str:
 
 def new_id(prefix: str) -> str:
     return f"{prefix}_{uuid4().hex[:12]}"
+
+
+RESOURCE_ID = re.compile(r"^[a-z0-9][a-z0-9._:/-]{0,199}$")
+TYPE_NAME = re.compile(r"^[a-z][a-z0-9._-]{0,63}$")
+
+
+def _validate_timestamp(value: Any, field_name: str) -> str:
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"{field_name} must be a non-empty ISO-8601 timestamp")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError(f"{field_name} must be ISO-8601") from exc
+    if parsed.tzinfo is None:
+        raise ValueError(f"{field_name} must include a timezone")
+    return parsed.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _validate_attributes(value: Any) -> dict[str, Any]:
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ValueError("attributes must be an object")
+    return value
 
 
 @dataclass(frozen=True)
@@ -85,6 +111,109 @@ class PolicyDecision:
     risk: str
     reasons: list[str]
     approval_required: bool
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class TopologyNode:
+    node_id: str
+    kind: str
+    name: str
+    observed_at: str
+    cluster: str | None = None
+    namespace: str | None = None
+    attributes: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, value: dict[str, Any]) -> "TopologyNode":
+        if not isinstance(value, dict):
+            raise ValueError("each topology node must be an object")
+        required = ("node_id", "kind", "name", "observed_at")
+        missing = [key for key in required if not value.get(key)]
+        if missing:
+            raise ValueError(f"missing topology node fields: {', '.join(missing)}")
+        allowed = {item.name for item in cls.__dataclass_fields__.values()}
+        unknown = set(value) - allowed
+        if unknown:
+            raise ValueError(f"unknown topology node fields: {', '.join(sorted(unknown))}")
+        node_id = str(value["node_id"])
+        kind = str(value["kind"])
+        name = str(value["name"])
+        if not RESOURCE_ID.fullmatch(node_id):
+            raise ValueError("node_id must be a lowercase canonical resource identifier")
+        if not TYPE_NAME.fullmatch(kind):
+            raise ValueError("kind must be a lowercase type name")
+        if not name or len(name) > 200:
+            raise ValueError("name must contain between 1 and 200 characters")
+        for optional in ("cluster", "namespace"):
+            item = value.get(optional)
+            if item is not None and (not isinstance(item, str) or not item or len(item) > 100):
+                raise ValueError(f"{optional} must be null or a non-empty string up to 100 characters")
+        return cls(
+            node_id=node_id,
+            kind=kind,
+            name=name,
+            observed_at=_validate_timestamp(value["observed_at"], "observed_at"),
+            cluster=value.get("cluster"),
+            namespace=value.get("namespace"),
+            attributes=_validate_attributes(value.get("attributes")),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class TopologyEdge:
+    source: str
+    target: str
+    relationship: str
+    impact_direction: str
+    observed_at: str
+    attributes: dict[str, Any] = field(default_factory=dict)
+    edge_id: str = ""
+
+    @classmethod
+    def from_dict(cls, value: dict[str, Any]) -> "TopologyEdge":
+        if not isinstance(value, dict):
+            raise ValueError("each topology edge must be an object")
+        required = ("source", "target", "relationship", "impact_direction", "observed_at")
+        missing = [key for key in required if not value.get(key)]
+        if missing:
+            raise ValueError(f"missing topology edge fields: {', '.join(missing)}")
+        allowed = {item.name for item in cls.__dataclass_fields__.values()}
+        unknown = set(value) - allowed
+        if unknown:
+            raise ValueError(f"unknown topology edge fields: {', '.join(sorted(unknown))}")
+        source = str(value["source"])
+        target = str(value["target"])
+        relationship = str(value["relationship"])
+        impact_direction = str(value["impact_direction"])
+        for endpoint_name, endpoint in (("source", source), ("target", target)):
+            if not RESOURCE_ID.fullmatch(endpoint):
+                raise ValueError(f"{endpoint_name} must be a lowercase canonical resource identifier")
+        if source == target:
+            raise ValueError("topology edges cannot reference the same source and target")
+        if not TYPE_NAME.fullmatch(relationship):
+            raise ValueError("relationship must be a lowercase type name")
+        if impact_direction not in {"source_to_target", "target_to_source", "bidirectional"}:
+            raise ValueError("impact_direction must be source_to_target, target_to_source, or bidirectional")
+        identity = f"{source}\0{relationship}\0{target}".encode("utf-8")
+        expected_edge_id = f"edge_{hashlib.sha256(identity).hexdigest()[:20]}"
+        supplied_edge_id = value.get("edge_id")
+        if supplied_edge_id is not None and supplied_edge_id != expected_edge_id:
+            raise ValueError("edge_id does not match the canonical edge identity")
+        return cls(
+            source=source,
+            target=target,
+            relationship=relationship,
+            impact_direction=impact_direction,
+            observed_at=_validate_timestamp(value["observed_at"], "observed_at"),
+            attributes=_validate_attributes(value.get("attributes")),
+            edge_id=expected_edge_id,
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

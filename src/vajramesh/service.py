@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from .engine import IncidentEngine, RootCauseRanker
-from .models import ActionRequest, Event
+from .models import ActionRequest, Event, TopologyEdge, TopologyNode
 from .policy import PolicyEvaluator, policy_from_environment
 from .store import Store
 
@@ -68,6 +68,34 @@ class VajraMeshService:
         return self.store.create_remediation(
             incident_id, request_value, decision.to_dict(), status
         )
+
+    def ingest_topology(self, payload: dict[str, Any]) -> dict[str, Any]:
+        allowed = {"nodes", "edges"}
+        unknown = set(payload) - allowed
+        if unknown:
+            raise ValueError(f"unknown topology snapshot fields: {', '.join(sorted(unknown))}")
+        node_values = payload.get("nodes", [])
+        edge_values = payload.get("edges", [])
+        if not isinstance(node_values, list) or not isinstance(edge_values, list):
+            raise ValueError("nodes and edges must be arrays")
+        if not node_values and not edge_values:
+            raise ValueError("topology snapshot must contain at least one node or edge")
+        if len(node_values) > 500 or len(edge_values) > 2_000:
+            raise ValueError("topology snapshot exceeds the 500-node or 2000-edge limit")
+        nodes = [TopologyNode.from_dict(value) for value in node_values]
+        edges = [TopologyEdge.from_dict(value) for value in edge_values]
+        node_ids = [node.node_id for node in nodes]
+        edge_ids = [edge.edge_id for edge in edges]
+        if len(node_ids) != len(set(node_ids)):
+            raise ValueError("topology snapshot contains duplicate node_id values")
+        if len(edge_ids) != len(set(edge_ids)):
+            raise ValueError("topology snapshot contains duplicate canonical edges")
+        return self.store.upsert_topology(nodes, edges)
+
+    def blast_radius(self, node_id: str, max_depth: int = 4) -> dict[str, Any]:
+        if not 1 <= max_depth <= 8:
+            raise ValueError("max_depth must be between 1 and 8")
+        return self.store.blast_radius(node_id, max_depth)
 
     def run_demo(self) -> dict[str, Any]:
         key = f"demo-{len(self.store.list_incidents()) + 1}"

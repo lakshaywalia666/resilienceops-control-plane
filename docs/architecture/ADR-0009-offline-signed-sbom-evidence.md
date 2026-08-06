@@ -20,7 +20,7 @@ the evidence standard.
 ## Decision
 
 The implemented supply-chain slice covers `vajramesh/payment-service:0.5.0`,
-`vajramesh/control-plane:0.5.0`, `vajramesh/otel-adapter:0.3.0`, and
+`vajramesh/control-plane:0.6.0`, `vajramesh/otel-adapter:0.3.0`, and
 `vajramesh/falco-adapter:0.2.0`. Each first-party runtime image uses an offline
 signed evidence envelope:
 

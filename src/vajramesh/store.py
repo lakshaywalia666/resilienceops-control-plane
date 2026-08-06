@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections import deque
 from functools import wraps
 from pathlib import Path
 from threading import RLock
 from typing import Any
 
-from .models import Event, new_id, utc_now
+from .models import Event, TopologyEdge, TopologyNode, new_id, utc_now
 
 
 SCHEMA = """
@@ -65,6 +66,30 @@ CREATE TABLE IF NOT EXISTS audit_records (
     subject TEXT NOT NULL,
     detail TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS topology_nodes (
+    node_id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    name TEXT NOT NULL,
+    cluster TEXT,
+    namespace TEXT,
+    observed_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    attributes TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS topology_nodes_kind ON topology_nodes(kind);
+CREATE TABLE IF NOT EXISTS topology_edges (
+    edge_id TEXT PRIMARY KEY,
+    source_node_id TEXT NOT NULL REFERENCES topology_nodes(node_id) ON DELETE CASCADE,
+    target_node_id TEXT NOT NULL REFERENCES topology_nodes(node_id) ON DELETE CASCADE,
+    relationship TEXT NOT NULL,
+    impact_direction TEXT NOT NULL,
+    observed_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    attributes TEXT NOT NULL,
+    UNIQUE (source_node_id, relationship, target_node_id)
+);
+CREATE INDEX IF NOT EXISTS topology_edges_source ON topology_edges(source_node_id);
+CREATE INDEX IF NOT EXISTS topology_edges_target ON topology_edges(target_node_id);
 """
 
 
@@ -173,6 +198,206 @@ class Store:
         )
         self.connection.commit()
         return cursor.rowcount == 1
+
+    @synchronized
+    def upsert_topology(
+        self, nodes: list[TopologyNode], edges: list[TopologyEdge]
+    ) -> dict[str, Any]:
+        node_ids = [node.node_id for node in nodes]
+        edge_ids = [edge.edge_id for edge in edges]
+        existing_nodes = {
+            row["node_id"]: row["observed_at"]
+            for row in self.connection.execute("SELECT node_id, observed_at FROM topology_nodes").fetchall()
+            if row["node_id"] in node_ids
+        }
+        existing_edges = {
+            row["edge_id"]: row["observed_at"]
+            for row in self.connection.execute("SELECT edge_id, observed_at FROM topology_edges").fetchall()
+            if row["edge_id"] in edge_ids
+        }
+        now = utc_now()
+        with self.connection:
+            for node in nodes:
+                self.connection.execute(
+                    """INSERT INTO topology_nodes
+                       (node_id, kind, name, cluster, namespace, observed_at, updated_at, attributes)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                       ON CONFLICT(node_id) DO UPDATE SET
+                         kind = excluded.kind,
+                         name = excluded.name,
+                         cluster = excluded.cluster,
+                         namespace = excluded.namespace,
+                         observed_at = excluded.observed_at,
+                         updated_at = excluded.updated_at,
+                         attributes = excluded.attributes
+                       WHERE excluded.observed_at > topology_nodes.observed_at""",
+                    (
+                        node.node_id,
+                        node.kind,
+                        node.name,
+                        node.cluster,
+                        node.namespace,
+                        node.observed_at,
+                        now,
+                        json.dumps(node.attributes, sort_keys=True),
+                    ),
+                )
+            for edge in edges:
+                endpoint_count = self.connection.execute(
+                    "SELECT COUNT(*) FROM topology_nodes WHERE node_id IN (?, ?)",
+                    (edge.source, edge.target),
+                ).fetchone()[0]
+                if endpoint_count != 2:
+                    missing = [
+                        endpoint
+                        for endpoint in (edge.source, edge.target)
+                        if not self.connection.execute(
+                            "SELECT 1 FROM topology_nodes WHERE node_id = ?", (endpoint,)
+                        ).fetchone()
+                    ]
+                    raise ValueError(f"topology edge references unknown nodes: {', '.join(missing)}")
+                self.connection.execute(
+                    """INSERT INTO topology_edges
+                       (edge_id, source_node_id, target_node_id, relationship, impact_direction,
+                        observed_at, updated_at, attributes)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                       ON CONFLICT(edge_id) DO UPDATE SET
+                         impact_direction = excluded.impact_direction,
+                         observed_at = excluded.observed_at,
+                         updated_at = excluded.updated_at,
+                         attributes = excluded.attributes
+                       WHERE excluded.observed_at > topology_edges.observed_at""",
+                    (
+                        edge.edge_id,
+                        edge.source,
+                        edge.target,
+                        edge.relationship,
+                        edge.impact_direction,
+                        edge.observed_at,
+                        now,
+                        json.dumps(edge.attributes, sort_keys=True),
+                    ),
+                )
+            def observation_counts(
+                identifiers: list[str], observations: dict[str, str], timestamps: dict[str, str]
+            ) -> dict[str, int]:
+                return {
+                    "received": len(identifiers),
+                    "created": sum(identifier not in observations for identifier in identifiers),
+                    "updated": sum(
+                        identifier in observations and timestamps[identifier] > observations[identifier]
+                        for identifier in identifiers
+                    ),
+                    "unchanged": sum(
+                        identifier in observations and timestamps[identifier] == observations[identifier]
+                        for identifier in identifiers
+                    ),
+                    "stale": sum(
+                        identifier in observations and timestamps[identifier] < observations[identifier]
+                        for identifier in identifiers
+                    ),
+                }
+
+            result = {
+                "nodes": observation_counts(
+                    node_ids, existing_nodes, {node.node_id: node.observed_at for node in nodes}
+                ),
+                "edges": observation_counts(
+                    edge_ids, existing_edges, {edge.edge_id: edge.observed_at for edge in edges}
+                ),
+            }
+            self.connection.execute(
+                "INSERT INTO audit_records (timestamp, actor, action, subject, detail) VALUES (?, ?, ?, ?, ?)",
+                (now, "topology-ingestor", "topology.observed", "digital-twin", json.dumps(result, sort_keys=True)),
+            )
+        return result
+
+    @staticmethod
+    def _decode_topology_node(row: sqlite3.Row) -> dict[str, Any]:
+        value = dict(row)
+        value["attributes"] = json.loads(value["attributes"])
+        return value
+
+    @staticmethod
+    def _decode_topology_edge(row: sqlite3.Row) -> dict[str, Any]:
+        value = dict(row)
+        value["source"] = value.pop("source_node_id")
+        value["target"] = value.pop("target_node_id")
+        value["attributes"] = json.loads(value["attributes"])
+        return value
+
+    @synchronized
+    def topology(self) -> dict[str, Any]:
+        nodes = self.connection.execute(
+            "SELECT * FROM topology_nodes ORDER BY kind, node_id"
+        ).fetchall()
+        edges = self.connection.execute(
+            "SELECT * FROM topology_edges ORDER BY source_node_id, relationship, target_node_id"
+        ).fetchall()
+        return {
+            "nodes": [self._decode_topology_node(row) for row in nodes],
+            "edges": [self._decode_topology_edge(row) for row in edges],
+        }
+
+    @synchronized
+    def blast_radius(self, node_id: str, max_depth: int) -> dict[str, Any]:
+        nodes = {
+            row["node_id"]: self._decode_topology_node(row)
+            for row in self.connection.execute("SELECT * FROM topology_nodes").fetchall()
+        }
+        if node_id not in nodes:
+            raise LookupError("topology node not found")
+        edge_rows = self.connection.execute("SELECT * FROM topology_edges").fetchall()
+        adjacency: dict[str, list[tuple[str, dict[str, Any]]]] = {}
+        for row in edge_rows:
+            edge = self._decode_topology_edge(row)
+            directions: list[tuple[str, str]] = []
+            if edge["impact_direction"] in {"source_to_target", "bidirectional"}:
+                directions.append((edge["source"], edge["target"]))
+            if edge["impact_direction"] in {"target_to_source", "bidirectional"}:
+                directions.append((edge["target"], edge["source"]))
+            for origin, affected in directions:
+                adjacency.setdefault(origin, []).append((affected, edge))
+        for origin in adjacency:
+            adjacency[origin].sort(key=lambda item: (item[0], item[1]["relationship"], item[1]["edge_id"]))
+
+        visited = {node_id}
+        queue: deque[tuple[str, int, list[str], list[str]]] = deque(
+            [(node_id, 0, [node_id], [])]
+        )
+        affected_nodes: list[dict[str, Any]] = []
+        while queue:
+            current, depth, path, relationships = queue.popleft()
+            if depth >= max_depth:
+                continue
+            for affected, edge in adjacency.get(current, []):
+                if affected in visited:
+                    continue
+                visited.add(affected)
+                next_path = [*path, affected]
+                next_relationships = [*relationships, edge["relationship"]]
+                next_depth = depth + 1
+                affected_nodes.append(
+                    {
+                        "node": nodes[affected],
+                        "depth": next_depth,
+                        "path": next_path,
+                        "relationships": next_relationships,
+                    }
+                )
+                queue.append((affected, next_depth, next_path, next_relationships))
+        affected_nodes.sort(key=lambda item: (item["depth"], item["node"]["kind"], item["node"]["node_id"]))
+        by_kind: dict[str, int] = {}
+        for item in affected_nodes:
+            kind = item["node"]["kind"]
+            by_kind[kind] = by_kind.get(kind, 0) + 1
+        return {
+            "root": nodes[node_id],
+            "max_depth": max_depth,
+            "affected_count": len(affected_nodes),
+            "affected_by_kind": dict(sorted(by_kind.items())),
+            "affected": affected_nodes,
+        }
 
     @synchronized
     def incident_for_event(self, event_id: str) -> dict[str, Any] | None:

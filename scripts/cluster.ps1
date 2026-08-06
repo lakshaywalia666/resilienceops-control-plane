@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('Status', 'ApplyFoundation', 'DeployControlPlane', 'TestControlPlane', 'DeployOtelPipeline', 'DeployPayment', 'TestWorkloadIdentity', 'TestRuntimeSecurity', 'TestHealthySlo', 'TestPaymentIncident')]
+    [ValidateSet('Status', 'ApplyFoundation', 'DeployControlPlane', 'TestControlPlane', 'TestDigitalTwin', 'DeployOtelPipeline', 'DeployPayment', 'TestWorkloadIdentity', 'TestRuntimeSecurity', 'TestHealthySlo', 'TestPaymentIncident')]
     [string]$Command = 'Status'
 )
 
@@ -74,6 +74,96 @@ switch ($Command) {
                 topCause = $Demo.incident.hypotheses[0].candidate
                 remediationStatus = $Demo.remediation.status
             } | ConvertTo-Json
+        } finally {
+            if ($Forward -and -not $Forward.HasExited) {
+                Stop-Process -Id $Forward.Id
+                Wait-Process -Id $Forward.Id -ErrorAction SilentlyContinue
+            }
+        }
+    }
+    'TestDigitalTwin' {
+        $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
+        $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajramesh-system', 'port-forward', 'service/vajramesh-control-plane', '18080:8080')
+        $Forward = Start-Process -FilePath $Kubectl -ArgumentList $Arguments -WindowStyle Hidden -PassThru
+        try {
+            $Ready = $false
+            foreach ($Attempt in 1..30) {
+                try {
+                    Invoke-RestMethod -Uri 'http://127.0.0.1:18080/health' -TimeoutSec 1 | Out-Null
+                    $Ready = $true
+                    break
+                } catch {
+                    Start-Sleep -Milliseconds 300
+                }
+            }
+            if (-not $Ready) { throw 'Control-plane port-forward did not become ready.' }
+            $ObservedAt = [DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+            $Node = {
+                param($Id, $Kind, $Name, $Namespace)
+                $Value = [ordered]@{
+                    node_id = $Id
+                    kind = $Kind
+                    name = $Name
+                    observed_at = $ObservedAt
+                    cluster = 'gateway-lab'
+                }
+                if ($Namespace) { $Value.namespace = $Namespace }
+                return $Value
+            }
+            $Edge = {
+                param($Source, $Target, $Relationship, $Direction)
+                return [ordered]@{
+                    source = $Source
+                    target = $Target
+                    relationship = $Relationship
+                    impact_direction = $Direction
+                    observed_at = $ObservedAt
+                }
+            }
+            $Topology = [ordered]@{
+                nodes = @(
+                    (& $Node 'cluster:gateway-lab' 'cluster' 'gateway-lab' $null),
+                    (& $Node 'datastore:vajramesh-system:control-plane-sqlite' 'datastore' 'control-plane-sqlite' 'vajramesh-system'),
+                    (& $Node 'service:vajramesh-system:control-plane' 'service' 'control-plane' 'vajramesh-system'),
+                    (& $Node 'service:vajramesh-system:otel-adapter' 'service' 'otel-adapter' 'vajramesh-system'),
+                    (& $Node 'service:vajramesh-system:falco-adapter' 'service' 'falco-adapter' 'vajramesh-system'),
+                    (& $Node 'service:vajrarange:payment-service' 'service' 'payment-service' 'vajrarange'),
+                    (& $Node 'journey:checkout' 'customer_journey' 'checkout' $null)
+                )
+                edges = @(
+                    (& $Edge 'service:vajramesh-system:control-plane' 'datastore:vajramesh-system:control-plane-sqlite' 'depends_on' 'target_to_source'),
+                    (& $Edge 'service:vajramesh-system:otel-adapter' 'service:vajramesh-system:control-plane' 'depends_on' 'target_to_source'),
+                    (& $Edge 'service:vajramesh-system:falco-adapter' 'service:vajramesh-system:control-plane' 'depends_on' 'target_to_source'),
+                    (& $Edge 'service:vajramesh-system:control-plane' 'cluster:gateway-lab' 'deployed_to' 'target_to_source'),
+                    (& $Edge 'service:vajrarange:payment-service' 'cluster:gateway-lab' 'deployed_to' 'target_to_source'),
+                    (& $Edge 'service:vajrarange:payment-service' 'service:vajramesh-system:otel-adapter' 'emits_to' 'source_to_target'),
+                    (& $Edge 'journey:checkout' 'service:vajrarange:payment-service' 'depends_on' 'target_to_source')
+                )
+            }
+            $Ingestion = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:18080/api/v1/topology' `
+                -ContentType 'application/json' -Body ($Topology | ConvertTo-Json -Depth 8)
+            $Root = [uri]::EscapeDataString('cluster:gateway-lab')
+            $Radius = Invoke-RestMethod -Uri "http://127.0.0.1:18080/api/v1/topology/blast-radius?node_id=$Root&max_depth=2" -TimeoutSec 3
+            $Affected = @($Radius.affected | ForEach-Object { $_.node.node_id })
+            foreach ($Expected in @(
+                'service:vajramesh-system:control-plane',
+                'service:vajramesh-system:otel-adapter',
+                'service:vajramesh-system:falco-adapter',
+                'service:vajrarange:payment-service',
+                'journey:checkout'
+            )) {
+                if ($Affected -notcontains $Expected) {
+                    throw "Blast-radius result omitted $Expected"
+                }
+            }
+            [ordered]@{
+                nodesObserved = $Ingestion.nodes.received
+                edgesObserved = $Ingestion.edges.received
+                root = $Radius.root.node_id
+                maxDepth = $Radius.max_depth
+                affectedCount = $Radius.affected_count
+                affectedByKind = $Radius.affected_by_kind
+            } | ConvertTo-Json -Depth 6
         } finally {
             if ($Forward -and -not $Forward.HasExited) {
                 Stop-Process -Id $Forward.Id

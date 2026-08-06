@@ -42,7 +42,7 @@ class ApiTest(unittest.TestCase):
 
     def test_health_and_complete_demo(self) -> None:
         self.assertEqual("ok", self.get("/health")["status"])
-        self.assertEqual("0.4.0", self.get("/openapi.json")["info"]["version"])
+        self.assertEqual("0.6.0", self.get("/openapi.json")["info"]["version"])
         demo = self.post("/api/v1/demo")
         incident = self.get(f"/api/v1/incidents/{demo['incident']['incident_id']}")
 
@@ -50,6 +50,45 @@ class ApiTest(unittest.TestCase):
         self.assertEqual("ai-recommendation-service", incident["hypotheses"][0]["candidate"])
         self.assertEqual("verified", demo["remediation"]["status"])
         self.assertEqual(4, len(self.get("/api/v1/audit")["items"]))
+
+    def test_topology_and_blast_radius_api(self) -> None:
+        observed_at = "2026-08-06T08:00:00Z"
+        result = self.post(
+            "/api/v1/topology",
+            {
+                "nodes": [
+                    {
+                        "node_id": "datastore:postgresql",
+                        "kind": "datastore",
+                        "name": "postgresql",
+                        "observed_at": observed_at,
+                    },
+                    {
+                        "node_id": "service:payment",
+                        "kind": "service",
+                        "name": "payment",
+                        "observed_at": observed_at,
+                    },
+                ],
+                "edges": [
+                    {
+                        "source": "service:payment",
+                        "target": "datastore:postgresql",
+                        "relationship": "depends_on",
+                        "impact_direction": "target_to_source",
+                        "observed_at": observed_at,
+                    }
+                ],
+            },
+        )
+
+        self.assertEqual(2, result["nodes"]["created"])
+        self.assertEqual(1, len(self.get("/api/v1/topology")["edges"]))
+        radius = self.get(
+            "/api/v1/topology/blast-radius?node_id=datastore:postgresql&max_depth=2"
+        )
+        self.assertEqual(1, radius["affected_count"])
+        self.assertEqual("service:payment", radius["affected"][0]["node"]["node_id"])
 
 
 if __name__ == "__main__":

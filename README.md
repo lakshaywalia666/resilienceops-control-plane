@@ -48,6 +48,9 @@ The API listens at `http://127.0.0.1:8080`. Useful endpoints:
 - `POST /api/v1/events`
 - `GET /api/v1/incidents`
 - `GET /api/v1/incidents/{incident_id}`
+- `GET /api/v1/topology`
+- `GET /api/v1/topology/blast-radius?node_id=...&max_depth=...`
+- `POST /api/v1/topology`
 - `POST /api/v1/incidents/{incident_id}/remediations`
 - `POST /api/v1/remediations/{remediation_id}/approve`
 - `POST /api/v1/remediations/{remediation_id}/verify`
@@ -80,7 +83,7 @@ Default development cost is ₹0. AWS, GCP, Hostinger, and the L4 GPU are disabl
 
 ## Current status
 
-The M0/M1 incident spine is deployed on the gateway's single-node K3s cluster in the restricted `vajramesh-system` namespace with persistent storage, resource limits, and default-deny networking. M2 adds Helm packaging, fail-closed OPA evaluation, and a resource-capped Argo CD Core controller with manual synchronization. Its rollback drill recovered an unavailable-image release through policy, approval, a reviewed PR, reconciliation, and health/SLO verification without interrupting the service. M3 adds SPIRE-issued workload identities, one Falco modern-eBPF rule, and offline signed SBOM evidence for every first-party runtime image: payment, control plane, OpenTelemetry adapter, and Falco adapter. Runtime and supply-chain observations become canonical evidence only after their pod identity, signature, SBOM hash, source revision, and live image digest are independently verified. The boundaries are intentional: PostgreSQL can replace SQLite, NATS can replace in-process ingestion, and trained/LLM models can replace deterministic ranking without changing the event or action contracts.
+The M0/M1 incident spine is deployed on the gateway's single-node K3s cluster in the restricted `vajramesh-system` namespace with persistent storage, resource limits, and default-deny networking. M2 adds Helm packaging, fail-closed OPA evaluation, and a resource-capped Argo CD Core controller with manual synchronization. Its rollback drill recovered an unavailable-image release through policy, approval, a reviewed PR, reconciliation, and health/SLO verification without interrupting the service. M3 adds SPIRE-issued workload identities, one Falco modern-eBPF rule, and offline signed SBOM evidence for every first-party runtime image. M4 now starts the operational digital twin with persisted temporal topology and deterministic, direction-aware blast-radius queries. Runtime and supply-chain observations become canonical evidence only after their identity, signature, source revision, and live image digest are independently verified. The boundaries are intentional: specialized stores and trained models can replace SQLite and deterministic baselines without changing the external contracts.
 
 Gateway operations:
 
@@ -88,6 +91,7 @@ Gateway operations:
 ./scripts/gateway.ps1 VerifyK3s
 ./scripts/cluster.ps1 Status
 ./scripts/cluster.ps1 TestControlPlane
+./scripts/cluster.ps1 TestDigitalTwin
 ./scripts/image.ps1 BuildAndLoadAdapter
 ./scripts/image.ps1 BuildAndLoadPayment
 ./scripts/image.ps1 BuildAndLoadFalcoAdapter
@@ -105,4 +109,4 @@ Gateway operations:
 ./scripts/gitops.ps1 Status
 ```
 
-The gateway release is packaged in `infrastructure/helm/vajramesh-control-plane`. OPA evaluates every configured remediation request and fails closed; Argo CD Core observes the private repository but does not synchronize changes automatically. See [the private-repository runbook](docs/runbooks/argocd-private-repository.md), [the M3 identity/runtime runbook](docs/runbooks/m3-identity-runtime-evidence.md), and [the signed SBOM runbook](docs/runbooks/m3-signed-sbom-evidence.md).
+The gateway release is packaged in `infrastructure/helm/vajramesh-control-plane`. OPA evaluates every configured remediation request and fails closed; Argo CD Core observes the private repository but does not synchronize changes automatically. See [the completion assessment](docs/plans/completion-assessment.md), [the private-repository runbook](docs/runbooks/argocd-private-repository.md), [the M3 identity/runtime runbook](docs/runbooks/m3-identity-runtime-evidence.md), [the signed SBOM runbook](docs/runbooks/m3-signed-sbom-evidence.md), and [the M4 digital-twin runbook](docs/runbooks/m4-digital-twin.md).

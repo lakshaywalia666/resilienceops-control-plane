@@ -76,9 +76,9 @@ jobs:
             --public-key infrastructure/security/supply-chain-lab.pub \
             --cosign /tmp/cosign
           python -m supply_chain_verifier \
-            --attestation evidence/supply-chain/control-plane/0.5.0/control-plane-0.5.0.attestation.json \
-            --sbom evidence/supply-chain/control-plane/0.5.0/control-plane-0.5.0.spdx.json \
-            --bundle evidence/supply-chain/control-plane/0.5.0/control-plane-0.5.0.sigstore.json \
+            --attestation evidence/supply-chain/control-plane/0.6.0/control-plane-0.6.0.attestation.json \
+            --sbom evidence/supply-chain/control-plane/0.6.0/control-plane-0.6.0.spdx.json \
+            --bundle evidence/supply-chain/control-plane/0.6.0/control-plane-0.6.0.sigstore.json \
             --public-key infrastructure/security/supply-chain-lab.pub \
             --cosign /tmp/cosign
           python -m supply_chain_verifier \

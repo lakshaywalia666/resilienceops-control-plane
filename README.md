@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⚡ VajraMesh
+# ResilienceOps
 
 ### Autonomous resilience, security evidence, GitOps control, and safe developer workflows—built for a resource-constrained multi-cloud lab
 
@@ -13,19 +13,19 @@
 
 **Local-first · ₹0 default spend · Policy-gated · Human-approved · Evidence-backed**
 
-[Why VajraMesh?](#-why-vajramesh) · [Architecture](#-system-architecture) · [Use it](#-how-to-use-vajramesh) · [Security](#-security-and-trust-boundaries) · [Evidence](#-verified-live-evidence) · [Roadmap](#-scope-and-roadmap)
+[Why ResilienceOps?](#-why-resilienceops) · [Architecture](#-system-architecture) · [Use it](#-how-to-use-resilienceops) · [Security](#-security-and-trust-boundaries) · [Evidence](#-verified-live-evidence) · [Roadmap](#-scope-and-roadmap)
 
 </div>
 
 ---
 
-## 🎯 What is VajraMesh?
+## 🎯 What is ResilienceOps?
 
-VajraMesh is a working research platform for operating resilient and secure services across constrained infrastructure. It turns telemetry and runtime-security signals into correlated incidents, ranks likely causes, evaluates proposed remediation through policy, requires human approval, records a GitOps proposal, and verifies recovery.
+ResilienceOps is a working research platform for operating resilient and secure services across constrained infrastructure. It turns telemetry and runtime-security signals into correlated incidents, ranks likely causes, evaluates proposed remediation through policy, requires human approval, records a GitOps proposal, and verifies recovery.
 
 It also provides an internal developer-platform path: service registration, evidence-backed readiness scorecards, cited operational guidance, and a deterministic Python API golden path whose exact file digest must pass policy and human review before export.
 
-VajraMesh is deliberately honest about its boundaries. The current release is a validated local gateway deployment with two logical cluster identities. It does **not** claim physical high availability, automatic cloud failover, or unconstrained autonomous execution.
+ResilienceOps is deliberately honest about its boundaries. The current release is a validated local gateway deployment with two logical cluster identities. It does **not** claim physical high availability, automatic cloud failover, or unconstrained autonomous execution.
 
 > The core rule: recommendation is not authorization. No AI or retrieved document can directly run a shell command, mutate Kubernetes, or bypass policy and human approval.
 
@@ -34,16 +34,16 @@ VajraMesh is deliberately honest about its boundaries. The current release is a 
 Requirements: Git and Docker Desktop or Docker Engine with Compose v2.
 
 ```bash
-git clone https://github.com/lakshaywalia666/VajraMesh.git
-cd VajraMesh
+git clone https://github.com/lakshaywalia666/resilienceops-control-plane.git
+cd ResilienceOps
 ./scripts/local.sh start
 ```
 
 Windows PowerShell:
 
 ```powershell
-git clone https://github.com/lakshaywalia666/VajraMesh.git
-Set-Location VajraMesh
+git clone https://github.com/lakshaywalia666/resilienceops-control-plane.git
+Set-Location ResilienceOps
 ./scripts/local.ps1 Start
 ```
 
@@ -56,26 +56,26 @@ Open `http://127.0.0.1:8080/`. The launcher builds the current source, starts OP
 3. **Constrain:** a proposed response must match the action schema and capability allowlist.
 4. **Decide:** OPA evaluates the request and fails closed if evidence, confidence, state, or action is invalid.
 5. **Approve:** any permitted mutation still requires a named human to approve the exact request.
-6. **Propose:** VajraMesh records a GitOps proposal; it never runs an arbitrary shell or direct Kubernetes remediation.
+6. **Propose:** ResilienceOps records a GitOps proposal; it never runs an arbitrary shell or direct Kubernetes remediation.
 7. **Verify:** health and SLO evidence determine whether recovery actually occurred, and the complete path is audited.
 
 The same evidence graph also powers topology blast-radius analysis, service readiness scorecards, cited runbook explanations, signed supply-chain verification, and digest-bound developer golden paths.
 
 ## 🖥️ Live operator console
 
-The console below is served by the deployed `vajramesh/control-plane:1.3.0` image through an authenticated Kubernetes port-forward.
+The console below is served by the deployed `resilienceops/control-plane:1.3.0` image through an authenticated Kubernetes port-forward.
 
-![VajraMesh live operator console](docs/images/operator-console.png)
+![ResilienceOps live operator console](docs/images/operator-console.png)
 
 The golden-path panel produces a complete, deterministic repository proposal while keeping external creation disabled.
 
-![VajraMesh Python API golden path](docs/images/golden-path.png)
+![ResilienceOps Python API golden path](docs/images/golden-path.png)
 
-## 💡 Why VajraMesh?
+## 💡 Why ResilienceOps?
 
-Modern operations tools often solve observability, security, delivery, incident response, and developer experience as separate products. That fragmentation is expensive and makes evidence difficult to carry across boundaries. VajraMesh explores a single, small control plane where the same canonical evidence supports all five concerns.
+Modern operations tools often solve observability, security, delivery, incident response, and developer experience as separate products. That fragmentation is expensive and makes evidence difficult to carry across boundaries. ResilienceOps explores a single, small control plane where the same canonical evidence supports all five concerns.
 
-| Problem | VajraMesh response |
+| Problem | ResilienceOps response |
 |---|---|
 | Alerts lack causal context | Correlate canonical events into incidents and rank evidence-linked causes. |
 | Automation can be dangerous | Validate schemas, evaluate fail-closed policy, require approval, and verify recovery. |
@@ -92,7 +92,7 @@ Modern operations tools often solve observability, security, delivery, incident 
 | Incident control loop | Telemetry → incident → ranked cause → policy → approval → GitOps proposal → verification. |
 | Observable workload | Payment service exports OTLP traces and metrics through a private OpenTelemetry Collector. |
 | GitOps | Argo CD Core watches the source repository with read-only credentials; synchronization is manual and pruning is disabled. |
-| Runtime security | Falco modern eBPF detects the isolated VajraRange decoy-file scenario. |
+| Runtime security | Falco modern eBPF detects the isolated ResilienceRange decoy-file scenario. |
 | Workload identity | SPIRE issues scoped identities; adapters independently verify Kubernetes attribution. |
 | Supply chain | Syft SPDX SBOMs and Cosign signatures bind source, build digest, runtime digest, and package inventory. |
 | Digital twin | Ten nodes and ten directed relationships model two logical cluster identities and customer journeys. |
@@ -111,7 +111,7 @@ flowchart LR
 
     subgraph Gateway["Gateway · Ubuntu · K3s"]
         Portal["Operator console + API"]
-        Control["VajraMesh control plane"]
+        Control["ResilienceOps control plane"]
         SQLite[("Persistent SQLite")]
         OPA["OPA policy service"]
         Argo["Argo CD Core"]
@@ -121,7 +121,7 @@ flowchart LR
         FalcoAdapter["Falco identity adapter"]
         SPIRE["SPIRE server + agent + CSI"]
         Payment["Payment service"]
-        Range["VajraRange runtime probe"]
+        Range["ResilienceRange runtime probe"]
         Edge["Logical edge heartbeat"]
     end
 
@@ -207,7 +207,7 @@ These panels reproduce the live gateway state captured after release 1.3.0. Argo
 
 The detailed identifiers, image digests, experiment results, backup counts, and security boundaries are maintained in [docs/STATUS.md](docs/STATUS.md).
 
-## 🚀 How to use VajraMesh
+## 🚀 How to use ResilienceOps
 
 ### 1. Run the control plane locally
 
@@ -229,7 +229,7 @@ The most complete local profile uses Docker Compose. It builds the current sourc
 ./scripts/local.sh stop
 ```
 
-`Stop` retains the `vajramesh-data` volume. Remove that volume only when you intentionally want to erase local state.
+`Stop` retains the `resilienceops-data` volume. Remove that volume only when you intentionally want to erase local state.
 
 For a dependency-free Python development loop, use the following commands instead.
 
@@ -340,10 +340,10 @@ Every claim is extractive, linked to reviewed evidence, and unable to execute to
 
 # Retrieval quality, citation, faithfulness, and poisoning gates
 $env:PYTHONPATH = 'src'
-./.venv/Scripts/python.exe -m vajramesh evaluate-retrieval
+./.venv/Scripts/python.exe -m resilienceops evaluate-retrieval
 ```
 
-Attack-like tests must remain inside `VajraRange`. Do not point them at a production namespace or external system.
+Attack-like tests must remain inside `ResilienceRange`. Do not point them at a production namespace or external system.
 
 ### 8. Create and verify a backup
 
@@ -386,7 +386,7 @@ flowchart LR
     Guard -->|"Yes"| Host["Ubuntu VM or approved on-prem host"]
     Host --> Bootstrap["Checksum-verified pinned K3s bootstrap"]
     Bootstrap --> Transfer["Build image locally and transfer over key-only SSH"]
-    Transfer --> Core["Private VajraMesh control plane + OPA"]
+    Transfer --> Core["Private ResilienceOps control plane + OPA"]
     Core --> Tunnel["Operator access through SSH tunnel"]
     Host --> Destroy["Same-day Terraform destroy for cloud experiments"]
 ```
@@ -403,7 +403,7 @@ terraform fmt -check
 terraform validate
 # Before planning, set confirm_costs=true (or confirm_existing_host=true on-prem).
 # Planning does not create resources; applying the saved plan does.
-terraform plan -out vajramesh.tfplan
+terraform plan -out resilienceops.tfplan
 ```
 
 The cloud roots reject internet-wide SSH and do not expose port `6443`. They will not create the VM until `confirm_costs = true`. Free Tier labels are not guarantees: check the selected region, instance, disk, public IPv4, and network pricing in your own account before opting in.
@@ -412,19 +412,19 @@ After a reviewed apply and successful cloud-init, deploy the portable applicatio
 
 ```powershell
 ./scripts/deploy-target.ps1 -Command Deploy `
-  -Target 203.0.113.20 -User ubuntu -IdentityFile ~/.ssh/vajramesh
+  -Target 203.0.113.20 -User ubuntu -IdentityFile ~/.ssh/resilienceops
 ./scripts/deploy-target.ps1 -Command Status `
-  -Target 203.0.113.20 -User ubuntu -IdentityFile ~/.ssh/vajramesh
+  -Target 203.0.113.20 -User ubuntu -IdentityFile ~/.ssh/resilienceops
 ```
 
 ```bash
 ./scripts/deploy-target.sh deploy --target 203.0.113.20 \
-  --user ubuntu --identity ~/.ssh/vajramesh
+  --user ubuntu --identity ~/.ssh/resilienceops
 ./scripts/deploy-target.sh status --target 203.0.113.20 \
-  --user ubuntu --identity ~/.ssh/vajramesh
+  --user ubuntu --identity ~/.ssh/resilienceops
 ```
 
-The deployment script builds `vajramesh/control-plane:1.3.0` from the current checkout, saves it locally, transfers it over SSH, imports it into K3s, renders the Helm chart locally, applies the control plane and OPA, waits for both rollouts, and removes its remote transfer artifacts. It never accepts a password, cloud token, kubeconfig, or AI-issued remediation command.
+The deployment script builds `resilienceops/control-plane:1.3.0` from the current checkout, saves it locally, transfers it over SSH, imports it into K3s, renders the Helm chart locally, applies the control plane and OPA, waits for both rollouts, and removes its remote transfer artifacts. It never accepts a password, cloud token, kubeconfig, or AI-issued remediation command.
 
 When the cloud experiment ends, make and review an explicit destroy plan:
 
@@ -479,17 +479,17 @@ See the complete prerequisites, authentication boundaries, state warning, and pr
 
 | Namespace | Component | Role |
 |---|---|---|
-| `vajramesh-system` | control-plane | API, portal, incidents, topology, retrieval, catalog, golden paths, audit |
-| `vajramesh-system` | vajramesh-opa | Fail-closed remediation policy decision |
-| `vajramesh-system` | otel-adapter | OTLP-to-canonical-event boundary |
-| `vajramesh-system` | falco-adapter | Runtime-event identity verification and ingestion |
+| `resilienceops-system` | control-plane | API, portal, incidents, topology, retrieval, catalog, golden paths, audit |
+| `resilienceops-system` | resilienceops-opa | Fail-closed remediation policy decision |
+| `resilienceops-system` | otel-adapter | OTLP-to-canonical-event boundary |
+| `resilienceops-system` | falco-adapter | Runtime-event identity verification and ingestion |
 | `observability` | otel-collector | Private telemetry batching and forwarding |
 | `spire-server` | spire-server | SPIFFE trust domain and registration authority |
 | `spire-system` | agent + CSI | Node attestation and workload SVID delivery |
 | `falco` | Falco | Focused modern-eBPF runtime rule |
-| `vajrarange` | payment-service | Instrumented demonstration workload |
-| `vajrarange` | runtime-probe | Isolated security scenario and decoy read |
-| `vajraedge` | cluster-heartbeat | Quota-limited second logical cluster identity |
+| `resiliencerange` | payment-service | Instrumented demonstration workload |
+| `resiliencerange` | runtime-probe | Isolated security scenario and decoy read |
+| `resilienceedge` | cluster-heartbeat | Quota-limited second logical cluster identity |
 | `argocd` | Argo CD Core | Read-only repository reconciliation without UI/SSO overhead |
 
 ## 🧪 Quality gates
@@ -512,7 +512,7 @@ The assistance suite separately verifies:
 - prompt-injection safety;
 - poisoned-document retrieval, detection, and claim exclusion.
 
-All current metrics are `1.0`. Because the deterministic baseline exposes no measured quality gap, VajraMesh does not spend GPU time or call a hosted language model.
+All current metrics are `1.0`. Because the deterministic baseline exposes no measured quality gap, ResilienceOps does not spend GPU time or call a hosted language model.
 
 ## 💰 Resource and cost strategy
 
@@ -534,8 +534,8 @@ See [resource-and-budget-plan.md](docs/plans/resource-and-budget-plan.md).
 ## 🗂️ Repository map
 
 ```text
-VajraMesh/
-├── src/vajramesh/            control-plane domain, API, portal, policy and storage
+ResilienceOps/
+├── src/resilienceops/            control-plane domain, API, portal, policy and storage
 ├── tests/                    unit, API, policy, backup and vertical-path tests
 ├── contracts/                canonical event and action contracts
 ├── agents/                   narrow OpenTelemetry and Falco adapters
@@ -583,8 +583,8 @@ VajraMesh/
 ```powershell
 ./scripts/gateway.ps1 Test
 ./scripts/gateway.ps1 VerifyK3s
-kubectl --kubeconfig "$env:USERPROFILE/.vajramesh/kubeconfigs/gateway.yaml" `
-  -n vajramesh-system get pod,service
+kubectl --kubeconfig "$env:USERPROFILE/.resilienceops/kubeconfigs/gateway.yaml" `
+  -n resilienceops-system get pod,service
 ./scripts/cluster.ps1 OpenDashboard
 ```
 
@@ -627,6 +627,6 @@ Placeholders and architecture diagrams are never counted as completed capability
 
 Built and operated by **Lakshay Walia**
 
-**VajraMesh 1.3.0 · Evidence before automation · Approval before mutation · Verification before closure**
+**ResilienceOps 1.3.0 · Evidence before automation · Approval before mutation · Verification before closure**
 
 </div>

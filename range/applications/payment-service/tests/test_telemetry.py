@@ -9,10 +9,10 @@ class TelemetryAttributeTest(unittest.TestCase):
     def test_metric_attributes_preserve_trace_and_slo_context(self) -> None:
         values = slo_metric_attributes("ab" * 16, "checkout-error-rate", requests=1)
 
-        self.assertEqual("ab" * 16, values["vajramesh.correlation_key"])
-        self.assertEqual("checkout-error-rate", values["vajramesh.slo.name"])
-        self.assertEqual(1, values["vajramesh.slo.requests"])
-        self.assertNotIn("vajramesh.event_type", values)
+        self.assertEqual("ab" * 16, values["resilienceops.correlation_key"])
+        self.assertEqual("checkout-error-rate", values["resilienceops.slo.name"])
+        self.assertEqual(1, values["resilienceops.slo.requests"])
+        self.assertNotIn("resilienceops.event_type", values)
 
 
 if __name__ == "__main__":

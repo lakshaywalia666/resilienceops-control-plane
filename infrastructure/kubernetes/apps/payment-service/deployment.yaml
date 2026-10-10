@@ -2,17 +2,17 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: payment-service
-  namespace: vajrarange
+  namespace: resiliencerange
 automountServiceAccountToken: false
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: payment-service
-  namespace: vajrarange
+  namespace: resiliencerange
   labels:
     app.kubernetes.io/name: payment-service
-    app.kubernetes.io/part-of: vajrarange
+    app.kubernetes.io/part-of: resiliencerange
 spec:
   replicas: 1
   selector:
@@ -22,7 +22,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: payment-service
-        app.kubernetes.io/part-of: vajrarange
+        app.kubernetes.io/part-of: resiliencerange
     spec:
       serviceAccountName: payment-service
       automountServiceAccountToken: false
@@ -34,21 +34,21 @@ spec:
           type: RuntimeDefault
       containers:
         - name: payment-service
-          image: vajramesh/payment-service:0.5.0
+          image: resilienceops/payment-service:0.5.0
           imagePullPolicy: IfNotPresent
           env:
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: http://otel-collector.observability.svc.cluster.local:4318
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
               value: DELTA
-            - name: VAJRAMESH_CLUSTER
+            - name: RESILIENCEOPS_CLUSTER
               value: development-cluster
-            - name: VAJRAMESH_NAMESPACE
-              value: vajrarange
+            - name: RESILIENCEOPS_NAMESPACE
+              value: resiliencerange
             - name: SPIFFE_ENDPOINT_SOCKET
               value: unix:///spiffe-workload-api/spire-agent.sock
-            - name: VAJRAMESH_EXPECTED_SPIFFE_ID
-              value: spiffe://vajramesh.local/ns/vajrarange/sa/payment-service
+            - name: RESILIENCEOPS_EXPECTED_SPIFFE_ID
+              value: spiffe://resilienceops.local/ns/resiliencerange/sa/payment-service
           ports:
             - name: http
               containerPort: 8081
@@ -98,7 +98,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: payment-service
-  namespace: vajrarange
+  namespace: resiliencerange
 spec:
   selector:
     app.kubernetes.io/name: payment-service
@@ -112,7 +112,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: payment-service-ingress
-  namespace: vajrarange
+  namespace: resiliencerange
 spec:
   podSelector:
     matchLabels:
@@ -123,7 +123,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: vajrarange
+              kubernetes.io/metadata.name: resiliencerange
       ports:
         - protocol: TCP
           port: 8081
@@ -132,7 +132,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: payment-to-collector
-  namespace: vajrarange
+  namespace: resiliencerange
 spec:
   podSelector:
     matchLabels:

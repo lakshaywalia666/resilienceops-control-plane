@@ -47,7 +47,7 @@ def evaluate(
     metric_name: str, measurement: dict[str, Any], labels: dict[str, Any]
 ) -> SloEvaluation | None:
     rule = RULES.get(metric_name)
-    if not rule or labels.get("vajramesh.slo.name") != rule.name:
+    if not rule or labels.get("resilienceops.slo.name") != rule.name:
         return None
 
     if rule.objective == "maximum_ms":
@@ -69,7 +69,7 @@ def evaluate(
         )
 
     errors = _number(measurement.get("value"))
-    requests = _number(labels.get("vajramesh.slo.requests"))
+    requests = _number(labels.get("resilienceops.slo.requests"))
     if errors is None or not requests or requests <= 0:
         return None
     observed_rate = errors / requests

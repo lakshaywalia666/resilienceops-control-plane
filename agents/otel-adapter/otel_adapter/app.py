@@ -20,8 +20,8 @@ from .mapping import attributes, metric_event, span_event
 
 
 CONTROL_PLANE = os.getenv(
-    "VAJRAMESH_CONTROL_PLANE_URL",
-    "http://vajramesh-control-plane.vajramesh-system.svc.cluster.local:8080",
+    "RESILIENCEOPS_CONTROL_PLANE_URL",
+    "http://resilienceops-control-plane.resilienceops-system.svc.cluster.local:8080",
 ).rstrip("/")
 
 
@@ -65,7 +65,7 @@ def metric_events(message: ExportMetricsServiceRequest) -> list[dict[str, Any]]:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "VajraMeshOTLPAdapter/0.3"
+    server_version = "ResilienceOpsOTLPAdapter/0.3"
 
     def log_message(self, format: str, *args: Any) -> None:
         print(f"{self.address_string()} - {format % args}", flush=True)
@@ -116,8 +116,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    host = os.getenv("VAJRAMESH_OTEL_ADAPTER_HOST", "0.0.0.0")
-    port = int(os.getenv("VAJRAMESH_OTEL_ADAPTER_PORT", "4318"))
+    host = os.getenv("RESILIENCEOPS_OTEL_ADAPTER_HOST", "0.0.0.0")
+    port = int(os.getenv("RESILIENCEOPS_OTEL_ADAPTER_PORT", "4318"))
     server = ThreadingHTTPServer((host, port), Handler)
     print(f"otel-adapter listening on http://{host}:{port}", flush=True)
     try:

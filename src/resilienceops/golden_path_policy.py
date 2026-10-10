@@ -27,7 +27,7 @@ RESERVED_NAMESPACES = {
     "kube-system",
     "spire-server",
     "spire-system",
-    "vajramesh-system",
+    "resilienceops-system",
 }
 
 

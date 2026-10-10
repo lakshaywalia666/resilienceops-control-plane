@@ -7,7 +7,7 @@ param(
     [string]$User = "ubuntu",
     [Parameter(Mandatory = $true)]
     [string]$IdentityFile,
-    [string]$Namespace = "vajramesh",
+    [string]$Namespace = "resilienceops",
     [string]$Version = "1.3.0"
 )
 
@@ -38,10 +38,10 @@ Assert-Command helm
 docker info *> $null
 if ($LASTEXITCODE -ne 0) { throw "Docker is installed but the engine is not running." }
 
-$TempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("vajramesh-deploy-" + [guid]::NewGuid().ToString("N"))
+$TempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("resilienceops-deploy-" + [guid]::NewGuid().ToString("N"))
 $null = New-Item -ItemType Directory -Path $TempRoot
 try {
-    $Image = "vajramesh/control-plane:$Version"
+    $Image = "resilienceops/control-plane:$Version"
     $ImageArchive = Join-Path $TempRoot "control-plane.tar"
     $Manifest = Join-Path $TempRoot "release.yaml"
     $NamespaceManifest = Join-Path $TempRoot "namespace.yaml"
@@ -51,9 +51,9 @@ try {
     Invoke-Checked docker @("build", "--build-arg", "SOURCE_REVISION=$Revision", "--tag", $Image, $RepoRoot)
     Invoke-Checked docker @("save", "--output", $ImageArchive, $Image)
     Invoke-Checked helm @(
-        "template", "vajramesh", (Join-Path $RepoRoot "infrastructure/helm/vajramesh-control-plane"),
+        "template", "resilienceops", (Join-Path $RepoRoot "infrastructure/helm/resilienceops-control-plane"),
         "--namespace", $Namespace,
-        "--set-string", "image.repository=vajramesh/control-plane",
+        "--set-string", "image.repository=resilienceops/control-plane",
         "--set-string", "image.tag=$Version",
         "--set-string", "image.pullPolicy=IfNotPresent",
         "--output-dir", (Join-Path $TempRoot "rendered")
@@ -68,17 +68,17 @@ kind: Namespace
 metadata:
   name: $Namespace
   labels:
-    app.kubernetes.io/part-of: vajramesh
+    app.kubernetes.io/part-of: resilienceops
 "@ | Set-Content -Encoding utf8 $NamespaceManifest
 
-    $RemoteDir = "/tmp/vajramesh-deploy-$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())"
+    $RemoteDir = "/tmp/resilienceops-deploy-$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())"
     Invoke-Checked ssh ($SshOptions + @($Destination, "install -d -m 0700 '$RemoteDir'"))
     Invoke-Checked scp ($SshOptions + @($ImageArchive, $Manifest, $NamespaceManifest, "${Destination}:$RemoteDir/"))
-    $RemoteCommand = "sudo k3s ctr images import '$RemoteDir/control-plane.tar' && sudo k3s kubectl apply -f '$RemoteDir/namespace.yaml' && sudo k3s kubectl apply -f '$RemoteDir/release.yaml' && sudo k3s kubectl -n '$Namespace' rollout status deployment/control-plane --timeout=180s && sudo k3s kubectl -n '$Namespace' rollout status deployment/vajramesh-opa --timeout=180s && rm -f '$RemoteDir/control-plane.tar' '$RemoteDir/release.yaml' '$RemoteDir/namespace.yaml' && rmdir '$RemoteDir'"
+    $RemoteCommand = "sudo k3s ctr images import '$RemoteDir/control-plane.tar' && sudo k3s kubectl apply -f '$RemoteDir/namespace.yaml' && sudo k3s kubectl apply -f '$RemoteDir/release.yaml' && sudo k3s kubectl -n '$Namespace' rollout status deployment/control-plane --timeout=180s && sudo k3s kubectl -n '$Namespace' rollout status deployment/resilienceops-opa --timeout=180s && rm -f '$RemoteDir/control-plane.tar' '$RemoteDir/release.yaml' '$RemoteDir/namespace.yaml' && rmdir '$RemoteDir'"
     Invoke-Checked ssh ($SshOptions + @($Destination, $RemoteCommand))
-    Write-Host "VajraMesh $Version deployed to $Destination."
+    Write-Host "ResilienceOps $Version deployed to $Destination."
     Write-Host "Tunnel the private service: ssh -L 18080:127.0.0.1:18080 $Destination"
-    Write-Host "Then on the server: sudo k3s kubectl -n $Namespace port-forward service/vajramesh-control-plane 18080:8080 --address 127.0.0.1"
+    Write-Host "Then on the server: sudo k3s kubectl -n $Namespace port-forward service/resilienceops-control-plane 18080:8080 --address 127.0.0.1"
 } finally {
     $ResolvedTemp = [System.IO.Path]::GetFullPath($TempRoot)
     $SystemTemp = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath())

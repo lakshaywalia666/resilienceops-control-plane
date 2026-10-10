@@ -2,13 +2,13 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: falco-adapter
-  namespace: vajramesh-system
+  namespace: resilienceops-system
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: falco-adapter-pod-reader
-  namespace: vajrarange
+  namespace: resiliencerange
 rules:
   - apiGroups: [""]
     resources: ["pods"]
@@ -18,11 +18,11 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: falco-adapter-pod-reader
-  namespace: vajrarange
+  namespace: resiliencerange
 subjects:
   - kind: ServiceAccount
     name: falco-adapter
-    namespace: vajramesh-system
+    namespace: resilienceops-system
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
@@ -32,10 +32,10 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: falco-adapter
-  namespace: vajramesh-system
+  namespace: resilienceops-system
   labels:
     app.kubernetes.io/name: falco-adapter
-    app.kubernetes.io/part-of: vajramesh
+    app.kubernetes.io/part-of: resilienceops
 spec:
   replicas: 1
   selector:
@@ -45,7 +45,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: falco-adapter
-        app.kubernetes.io/part-of: vajramesh
+        app.kubernetes.io/part-of: resilienceops
     spec:
       serviceAccountName: falco-adapter
       enableServiceLinks: false
@@ -57,11 +57,11 @@ spec:
           type: RuntimeDefault
       containers:
         - name: adapter
-          image: vajramesh/falco-adapter:0.2.0
+          image: resilienceops/falco-adapter:0.2.0
           imagePullPolicy: IfNotPresent
           env:
-            - name: VAJRAMESH_CONTROL_PLANE_URL
-              value: http://vajramesh-control-plane.vajramesh-system.svc.cluster.local:8080
+            - name: RESILIENCEOPS_CONTROL_PLANE_URL
+              value: http://resilienceops-control-plane.resilienceops-system.svc.cluster.local:8080
           ports:
             - name: http
               containerPort: 8766
@@ -102,7 +102,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: falco-adapter
-  namespace: vajramesh-system
+  namespace: resilienceops-system
 spec:
   selector:
     app.kubernetes.io/name: falco-adapter
@@ -115,25 +115,25 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: runtime-probe
-  namespace: vajrarange
+  namespace: resiliencerange
 automountServiceAccountToken: false
 ---
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: runtime-probe-decoy
-  namespace: vajrarange
+  namespace: resiliencerange
 data:
-  credential: "VAJRAMESH_DECOY_NOT_A_REAL_SECRET"
+  credential: "RESILIENCEOPS_DECOY_NOT_A_REAL_SECRET"
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: runtime-probe
-  namespace: vajrarange
+  namespace: resiliencerange
   labels:
     app.kubernetes.io/name: runtime-probe
-    app.kubernetes.io/part-of: vajrarange
+    app.kubernetes.io/part-of: resiliencerange
 spec:
   replicas: 1
   selector:
@@ -143,7 +143,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: runtime-probe
-        app.kubernetes.io/part-of: vajrarange
+        app.kubernetes.io/part-of: resiliencerange
     spec:
       serviceAccountName: runtime-probe
       automountServiceAccountToken: false
@@ -172,7 +172,7 @@ spec:
               drop: ["ALL"]
           volumeMounts:
             - name: decoy
-              mountPath: /var/run/vajrarange/decoy
+              mountPath: /var/run/resiliencerange/decoy
               readOnly: true
             - name: spiffe-workload-api
               mountPath: /spiffe-workload-api
@@ -190,7 +190,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: falco-adapter-ingress
-  namespace: vajramesh-system
+  namespace: resilienceops-system
 spec:
   podSelector:
     matchLabels:
@@ -209,7 +209,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: falco-adapter-egress
-  namespace: vajramesh-system
+  namespace: resilienceops-system
 spec:
   podSelector:
     matchLabels:
@@ -219,7 +219,7 @@ spec:
     - to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: vajramesh-control-plane
+              app.kubernetes.io/name: resilienceops-control-plane
       ports:
         - protocol: TCP
           port: 8080
@@ -236,11 +236,11 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: control-plane-from-falco-adapter
-  namespace: vajramesh-system
+  namespace: resilienceops-system
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: vajramesh-control-plane
+      app.kubernetes.io/name: resilienceops-control-plane
   policyTypes: ["Ingress"]
   ingress:
     - from:

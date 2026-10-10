@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-VajraMesh needs a topology model before it can compare predicted and observed
+ResilienceOps needs a topology model before it can compare predicted and observed
 failure impact. The current gateway has seven relevant entities, not the scale
 that would justify a separate graph database, another credential boundary, or
 a continuously running graph service. A useful first model must still preserve

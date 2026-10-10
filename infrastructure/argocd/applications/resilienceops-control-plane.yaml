@@ -1,21 +1,18 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: vajramesh-workloads
+  name: resilienceops-control-plane
   namespace: argocd
 spec:
-  project: vajramesh
+  project: resilienceops
   source:
-    repoURL: git@github.com:lakshaywalia666/VajraMesh.git
+    repoURL: git@github.com:lakshaywalia666/ResilienceOps.git
     targetRevision: main
-    path: infrastructure/kubernetes
-    directory:
-      recurse: true
+    path: infrastructure/helm/resilienceops-control-plane
   destination:
     server: https://kubernetes.default.svc
-    namespace: vajramesh-system
+    namespace: resilienceops-system
   syncPolicy:
     syncOptions:
       - CreateNamespace=false
       - ServerSideApply=true
-      - RespectIgnoreDifferences=true

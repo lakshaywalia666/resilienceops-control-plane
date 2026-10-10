@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-VajraMesh application images are built on the workstation and imported into
+ResilienceOps application images are built on the workstation and imported into
 the gateway's K3s containerd store. There is no required container registry in
 the current local-first architecture. BuildKit reports the build's OCI image
 index digest while K3s reports the imported runtime image ID. Both identifiers
@@ -19,9 +19,9 @@ the evidence standard.
 
 ## Decision
 
-The implemented supply-chain slice covers `vajramesh/payment-service:0.5.0`,
-`vajramesh/control-plane:0.6.0`, `vajramesh/otel-adapter:0.3.0`, and
-`vajramesh/falco-adapter:0.2.0`. Each first-party runtime image uses an offline
+The implemented supply-chain slice covers `resilienceops/payment-service:0.5.0`,
+`resilienceops/control-plane:0.6.0`, `resilienceops/otel-adapter:0.3.0`, and
+`resilienceops/falco-adapter:0.2.0`. Each first-party runtime image uses an offline
 signed evidence envelope:
 
 1. The image carries OCI source, revision, and version labels.
@@ -53,6 +53,6 @@ only to read the ready pod's reported image ID.
   a pinned Cosign binary, but cannot independently query the private gateway.
 - This is a lab-mode signed attestation, not a registry-native OCI signature,
   transparency-log proof, admission policy, or production KMS design.
-- When VajraMesh adopts a required registry, the same evidence contract can
+- When ResilienceOps adopts a required registry, the same evidence contract can
   move to digest-addressed OCI signatures and attestations without changing
   the canonical event schema.

@@ -13,7 +13,7 @@ implications. It must not be coupled directly to an unaudited form submission.
 
 ## Decision
 
-VajraMesh 1.2.0 adds one deterministic `python-api` template. A validated
+ResilienceOps 1.2.0 adds one deterministic `python-api` template. A validated
 request returns a complete repository preview with content, byte length, a
 SHA-256 for each file, and a canonical manifest SHA-256. The same request
 always returns the same preview.
@@ -46,7 +46,7 @@ prior approvals. Version 1.2.0 implements only `previewed`.
 
 ## Consequences
 
-Developers can inspect and test a complete standard without granting VajraMesh
+Developers can inspect and test a complete standard without granting ResilienceOps
 repository or cloud credentials. The next implementation can focus on the
 policy and approval states without changing the preview contract. Automatic
 repository, namespace, database, DNS, and cloud-resource creation remain out of

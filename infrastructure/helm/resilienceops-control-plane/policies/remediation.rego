@@ -1,4 +1,4 @@
-package vajramesh.remediation
+package resilienceops.remediation
 
 import rego.v1
 

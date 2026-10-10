@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vajramesh.service import VajraMeshService
-from vajramesh.store import Store
+from resilienceops.service import ResilienceOpsService
+from resilienceops.store import Store
 
 
 def request() -> dict:
@@ -28,7 +28,7 @@ def request() -> dict:
 class GoldenPathTest(unittest.TestCase):
     def setUp(self) -> None:
         self.store = Store(":memory:")
-        self.service = VajraMeshService(self.store)
+        self.service = ResilienceOpsService(self.store)
 
     def tearDown(self) -> None:
         self.store.close()
@@ -63,7 +63,7 @@ class GoldenPathTest(unittest.TestCase):
         self.assertIn("automountServiceAccountToken: false", files["deploy/deployment.yaml"])
         self.assertIn("type: ClusterIP", files["deploy/service.yaml"])
         self.assertIn("policyTypes: [Ingress, Egress]", files["deploy/networkpolicy.yaml"])
-        self.assertIn("platform.vajramesh.dev/ingress: allowed", files["deploy/networkpolicy.yaml"])
+        self.assertIn("platform.resilienceops.dev/ingress: allowed", files["deploy/networkpolicy.yaml"])
         self.assertIn("PYTHONPATH: src", files[".github/workflows/ci.yml"])
         self.assertIn('"event": "http.request"', files["src/orders_api/app.py"])
         self.assertIn('self.headers.get("traceparent"', files["src/orders_api/app.py"])

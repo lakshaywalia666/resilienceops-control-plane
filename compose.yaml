@@ -8,7 +8,7 @@ services:
       - --addr=0.0.0.0:8181
       - /policies/remediation.rego
     volumes:
-      - ./infrastructure/helm/vajramesh-control-plane/policies:/policies:ro
+      - ./infrastructure/helm/resilienceops-control-plane/policies:/policies:ro
     restart: unless-stopped
     mem_limit: 128m
     cpus: 0.5
@@ -34,9 +34,9 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     environment:
-      VAJRAMESH_OPA_URL: http://opa:8181/v1/data/vajramesh/remediation/decision
+      RESILIENCEOPS_OPA_URL: http://opa:8181/v1/data/resilienceops/remediation/decision
     volumes:
-      - vajramesh-data:/data
+      - resilienceops-data:/data
     restart: unless-stopped
     mem_limit: 256m
     cpus: 1.0
@@ -47,5 +47,5 @@ services:
       - /tmp
 
 volumes:
-  vajramesh-data:
-    name: vajramesh-data
+  resilienceops-data:
+    name: resilienceops-data

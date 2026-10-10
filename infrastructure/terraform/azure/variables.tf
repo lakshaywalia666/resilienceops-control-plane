@@ -16,7 +16,7 @@ variable "vm_size" {
 
 variable "admin_username" {
   type    = string
-  default = "vajramesh"
+  default = "resilienceops"
   validation {
     condition     = can(regex("^[a-z_][a-z0-9_-]{0,31}$", var.admin_username))
     error_message = "admin_username must be a safe Linux account name."

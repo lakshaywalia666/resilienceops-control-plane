@@ -8,7 +8,7 @@ adapter, and Falco adapter. It does not create a registry, upload an image,
 expose the gateway, scan user data, or use paid cloud resources.
 
 The encrypted private key is stored below
-`%USERPROFILE%\.vajramesh\credentials\supply-chain` and must never be copied
+`%USERPROFILE%\.resilienceops\credentials\supply-chain` and must never be copied
 into the repository. The committed public key is verification material, not a
 secret.
 
@@ -42,7 +42,7 @@ changes may be generated after that image revision.
 ./scripts/cluster.ps1 DeployOtelPipeline
 
 ./scripts/image.ps1 BuildAndLoadFalcoAdapter
-kubectl --kubeconfig "$env:USERPROFILE\.vajramesh\kubeconfigs\gateway.yaml" apply -f infrastructure/kubernetes/apps/runtime-security/deployment.yaml
+kubectl --kubeconfig "$env:USERPROFILE\.resilienceops\kubeconfigs\gateway.yaml" apply -f infrastructure/kubernetes/apps/runtime-security/deployment.yaml
 ```
 
 Confirm the selected rollout is ready before generating evidence. The
@@ -95,7 +95,7 @@ revision, redeploy, and generate a new signed versioned evidence set.
 ## GitOps handoff
 
 After CI and review, merge the evidence and version change, then manually sync
-the affected `vajramesh-workloads` or `vajramesh-control-plane` application.
+the affected `resilienceops-workloads` or `resilienceops-control-plane` application.
 Confirm all Argo CD applications remain `Synced` and `Healthy`, rerun the
 matching `VerifyAndEmit` command, and finish with the healthy SLO test.
 

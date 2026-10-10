@@ -8,12 +8,12 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Kubeconfig = Join-Path $env:USERPROFILE '.vajramesh\kubeconfigs\gateway.yaml'
+$Kubeconfig = Join-Path $env:USERPROFILE '.resilienceops\kubeconfigs\gateway.yaml'
 $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
 $Arguments = @(
     '--kubeconfig', $Kubeconfig,
-    '-n', 'vajramesh-system',
-    'port-forward', 'service/vajramesh-control-plane',
+    '-n', 'resilienceops-system',
+    'port-forward', 'service/resilienceops-control-plane',
     '18080:8080'
 )
 $Forward = Start-Process -FilePath $Kubectl -ArgumentList $Arguments -WindowStyle Hidden -PassThru
@@ -37,7 +37,7 @@ try {
         $EventBody = [ordered]@{
             timestamp = (Get-Date).ToUniversalTime().ToString('o')
             cluster = 'gateway'
-            namespace = 'vajramesh-system'
+            namespace = 'resilienceops-system'
             service = 'control-plane'
             event_type = 'deployment.changed'
             source = 'argocd'
@@ -59,7 +59,7 @@ try {
         $RequestBody = [ordered]@{
             agent = 'remediation-agent'
             requested_action = 'gitops_rollback'
-            target = 'infrastructure/helm/vajramesh-control-plane'
+            target = 'infrastructure/helm/resilienceops-control-plane'
             target_revision = $LastKnownGood
             evidence = $Evidence
             confidence = 0.90

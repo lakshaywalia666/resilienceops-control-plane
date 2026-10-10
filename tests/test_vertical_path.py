@@ -5,15 +5,15 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from vajramesh.models import utc_now
-from vajramesh.service import VajraMeshService, demo_events
-from vajramesh.store import Store
+from resilienceops.models import utc_now
+from resilienceops.service import ResilienceOpsService, demo_events
+from resilienceops.store import Store
 
 
 class VerticalPathTest(unittest.TestCase):
     def setUp(self) -> None:
         self.store = Store(":memory:")
-        self.service = VajraMeshService(self.store)
+        self.service = ResilienceOpsService(self.store)
 
     def tearDown(self) -> None:
         self.store.close()
@@ -46,7 +46,7 @@ class VerticalPathTest(unittest.TestCase):
             {
                 "agent": "untrusted-agent",
                 "requested_action": "run_shell",
-                "target": "vajrarange/pod",
+                "target": "resiliencerange/pod",
                 "evidence": [incident["events"][0]["event_id"]],
                 "confidence": 0.99,
             },
@@ -62,7 +62,7 @@ class VerticalPathTest(unittest.TestCase):
                 {
                     "agent": "remediation-agent",
                     "requested_action": "gitops_rollback",
-                    "target": "vajrarange/service",
+                    "target": "resiliencerange/service",
                     "evidence": ["evt_from_another_incident"],
                     "confidence": 0.9,
                 },
@@ -95,7 +95,7 @@ class VerticalPathTest(unittest.TestCase):
         event = demo_events("identity-ranking")[1]
         event["event_id"] = "evt_verified_identity"
         event["workload_identity"] = (
-            "spiffe://vajramesh.local/ns/vajrarange/sa/ai-recommendation-service"
+            "spiffe://resilienceops.local/ns/resiliencerange/sa/ai-recommendation-service"
         )
         event["attributes"]["identity_verified"] = True
         event["attributes"]["identity_verifier"] = "kubernetes-api"

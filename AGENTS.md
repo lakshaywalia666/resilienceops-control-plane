@@ -1,4 +1,4 @@
-# VajraMesh contributor guide
+# ResilienceOps contributor guide
 
 ## Mission
 
@@ -10,7 +10,7 @@ Build one secure, measurable vertical path at a time. Prefer a working small sys
 - Every remediation passes schema validation, policy evaluation, approval, audit, and verification.
 - Cloud resources are opt-in, budget-capped, tagged, and paired with an explicit destroy procedure.
 - Never commit credentials, kubeconfigs, private keys, provider state, or production telemetry.
-- Attack scenarios run only in the isolated VajraRange lab.
+- Attack scenarios run only in the isolated ResilienceRange lab.
 
 ## Engineering rules
 

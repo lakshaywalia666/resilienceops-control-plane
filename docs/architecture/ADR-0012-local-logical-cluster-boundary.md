@@ -14,7 +14,7 @@ without presenting simulation as physical resilience.
 
 ## Decision
 
-1. Represent the second logical cluster as the `vajraedge` namespace, labeled
+1. Represent the second logical cluster as the `resilienceedge` namespace, labeled
    with the stable cluster identity `edge-lab`.
 2. Give the namespace a four-pod ceiling, 100 millicores of requested CPU,
    128 MiB of requested memory, restricted Pod Security, default-deny network

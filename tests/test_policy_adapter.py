@@ -6,8 +6,8 @@ import unittest
 from unittest.mock import patch
 from urllib.error import URLError
 
-from vajramesh.models import ActionRequest
-from vajramesh.policy import OpaPolicyAdapter
+from resilienceops.models import ActionRequest
+from resilienceops.policy import OpaPolicyAdapter
 
 
 class PolicyResponse(io.BytesIO):
@@ -21,18 +21,18 @@ class PolicyResponse(io.BytesIO):
 class OpaPolicyAdapterTest(unittest.TestCase):
     def setUp(self) -> None:
         self.adapter = OpaPolicyAdapter(
-            "http://vajramesh-opa:8181/v1/data/vajramesh/remediation/decision"
+            "http://resilienceops-opa:8181/v1/data/resilienceops/remediation/decision"
         )
         self.request = ActionRequest(
             agent="remediation-agent",
             requested_action="gitops_rollback",
-            target="vajrarange/payment-service",
+            target="resiliencerange/payment-service",
             target_revision="last-known-good",
             evidence=["evt_123"],
             confidence=0.91,
         )
 
-    @patch("vajramesh.policy.urlopen")
+    @patch("resilienceops.policy.urlopen")
     def test_valid_opa_decision_requires_approval(self, open_mock: object) -> None:
         response = {
             "result": {
@@ -53,7 +53,7 @@ class OpaPolicyAdapterTest(unittest.TestCase):
         self.assertEqual("gitops_rollback", sent_payload["input"]["request"]["requested_action"])
         self.assertEqual("investigating", sent_payload["input"]["incident_status"])
 
-    @patch("vajramesh.policy.urlopen", side_effect=URLError("OPA unavailable"))
+    @patch("resilienceops.policy.urlopen", side_effect=URLError("OPA unavailable"))
     def test_unavailable_opa_fails_closed(self, _open_mock: object) -> None:
         decision = self.adapter.evaluate(self.request, "investigating")
 
@@ -61,7 +61,7 @@ class OpaPolicyAdapterTest(unittest.TestCase):
         self.assertEqual("prohibited", decision.risk)
         self.assertFalse(decision.approval_required)
 
-    @patch("vajramesh.policy.urlopen")
+    @patch("resilienceops.policy.urlopen")
     def test_malformed_opa_decision_fails_closed(self, open_mock: object) -> None:
         response = {
             "result": {

@@ -8,7 +8,7 @@ from unittest.mock import patch
 from payment_service.identity import WorkloadIdentityError, verified_spiffe_id
 
 
-EXPECTED = "spiffe://vajramesh.local/ns/vajrarange/sa/payment-service"
+EXPECTED = "spiffe://resilienceops.local/ns/resiliencerange/sa/payment-service"
 
 
 class FakeClient:
@@ -30,12 +30,12 @@ class FakeClient:
 
 class WorkloadIdentityTests(unittest.TestCase):
     def test_returns_only_the_expected_spiffe_id(self) -> None:
-        with patch.dict(os.environ, {"VAJRAMESH_EXPECTED_SPIFFE_ID": EXPECTED}):
+        with patch.dict(os.environ, {"RESILIENCEOPS_EXPECTED_SPIFFE_ID": EXPECTED}):
             self.assertEqual(verified_spiffe_id(FakeClient), EXPECTED)
 
     def test_rejects_an_identity_for_another_service(self) -> None:
         def wrong_client(**kwargs: object) -> FakeClient:
-            return FakeClient("spiffe://vajramesh.local/ns/vajrarange/sa/other", **kwargs)
+            return FakeClient("spiffe://resilienceops.local/ns/resiliencerange/sa/other", **kwargs)
 
         with self.assertRaisesRegex(WorkloadIdentityError, "does not match"):
             verified_spiffe_id(wrong_client)

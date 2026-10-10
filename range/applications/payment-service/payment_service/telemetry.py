@@ -16,11 +16,11 @@ def slo_metric_attributes(
     trace_id: str, slo_name: str, **context: str | int | float
 ) -> dict[str, str | int | float]:
     result: dict[str, str | int | float] = {
-        "vajramesh.correlation_key": trace_id,
-        "vajramesh.service": "payment-service",
-        "vajramesh.slo.name": slo_name,
+        "resilienceops.correlation_key": trace_id,
+        "resilienceops.service": "payment-service",
+        "resilienceops.slo.name": slo_name,
     }
-    result.update({f"vajramesh.slo.{key}": value for key, value in context.items()})
+    result.update({f"resilienceops.slo.{key}": value for key, value in context.items()})
     return result
 
 
@@ -32,8 +32,8 @@ def configure_telemetry() -> tuple[trace.Tracer, metrics.Meter]:
     resource = Resource.create(
         {
             SERVICE_NAME: "payment-service",
-            "k8s.namespace.name": os.getenv("VAJRAMESH_NAMESPACE", "vajrarange"),
-            "vajramesh.cluster": os.getenv("VAJRAMESH_CLUSTER", "development-cluster"),
+            "k8s.namespace.name": os.getenv("RESILIENCEOPS_NAMESPACE", "resiliencerange"),
+            "resilienceops.cluster": os.getenv("RESILIENCEOPS_CLUSTER", "development-cluster"),
         }
     )
 
@@ -50,6 +50,6 @@ def configure_telemetry() -> tuple[trace.Tracer, metrics.Meter]:
     metrics.set_meter_provider(meter_provider)
 
     return (
-        trace.get_tracer("vajramesh.vajrarange.payment", "0.5.0"),
-        metrics.get_meter("vajramesh.vajrarange.payment", "0.5.0"),
+        trace.get_tracer("resilienceops.resiliencerange.payment", "0.5.0"),
+        metrics.get_meter("resilienceops.resiliencerange.payment", "0.5.0"),
     )

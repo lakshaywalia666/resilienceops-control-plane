@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vajramesh.retrieval import RunbookIndex
-from vajramesh.retrieval_evaluation import (
+from resilienceops.retrieval import RunbookIndex
+from resilienceops.retrieval_evaluation import (
     evaluate,
     evaluate_explanations,
     evaluate_poisoned_documents,

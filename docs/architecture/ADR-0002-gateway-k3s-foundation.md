@@ -5,7 +5,7 @@
 
 ## Context
 
-The gateway has 8 logical CPU threads, 15.2 GiB usable memory, an SSD, and a static LAN address. VajraMesh needs a continuously available management cluster, but its resource plan does not permit every future datastore and security tool to run continuously.
+The gateway has 8 logical CPU threads, 15.2 GiB usable memory, an SSD, and a static LAN address. ResilienceOps needs a continuously available management cluster, but its resource plan does not permit every future datastore and security tool to run continuously.
 
 ## Decision
 
@@ -14,7 +14,7 @@ The gateway has 8 logical CPU threads, 15.2 GiB usable memory, an SSD, and a sta
 - Enable Kubernetes secret encryption at rest.
 - Disable bundled Traefik and ServiceLB until ingress and LAN exposure are designed explicitly.
 - Disable swap on the control-plane node, while retaining a restorable `fstab` backup.
-- Separate the trusted control plane (`vajramesh-system`) from the attack lab (`vajrarange`).
+- Separate the trusted control plane (`resilienceops-system`) from the attack lab (`resiliencerange`).
 - Enforce namespace quotas, default container limits, Pod Security labels, and default-deny network policy immediately.
 - Keep kubeconfig, SSH keys, and passwords outside the repository with user-only local ACLs.
 - Load development images directly into the one-node containerd store until a signed registry workflow exists.

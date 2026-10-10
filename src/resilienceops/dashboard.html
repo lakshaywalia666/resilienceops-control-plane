@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>VajraMesh Operator Console</title>
+  <title>ResilienceOps Operator Console</title>
   <style>
     :root {
       --bg: #080b12;
@@ -228,8 +228,8 @@
   <main class="shell">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">V</div>
-        <div><h1>VajraMesh</h1><p>Resilience and security control plane</p></div>
+        <div class="brand-mark" aria-hidden="true">R</div>
+        <div><h1>ResilienceOps</h1><p>Resilience and security control plane</p></div>
       </div>
       <div class="top-actions">
         <span class="status" id="system-status">Connecting</span>
@@ -337,7 +337,7 @@
       </aside>
     </section>
 
-    <footer class="footer"><span id="release">VajraMesh control plane</span><span>Private ClusterIP · manual GitOps synchronization · policy-gated actions</span></footer>
+    <footer class="footer"><span id="release">ResilienceOps control plane</span><span>Private ClusterIP · manual GitOps synchronization · policy-gated actions</span></footer>
   </main>
   <script>
     "use strict";
@@ -475,7 +475,7 @@
         text("knowledge-context", "runbooks / cited sections");
         text("evaluation-count", summary.topology.evaluations);
         text("evaluation-context", summary.topology.latest_exact_match ? "latest exact match" : "latest needs review");
-        text("release", `VajraMesh ${summary.version} · ${summary.mode}`);
+        text("release", `ResilienceOps ${summary.version} · ${summary.mode}`);
         text("updated", `Live snapshot · ${new Date(summary.generated_at).toLocaleString()}`);
         renderIncidents(incidents.items);
         renderTopology(topology, evaluations.items);

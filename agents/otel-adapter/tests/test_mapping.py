@@ -16,7 +16,7 @@ def attribute(key: str, value: str | int) -> KeyValue:
 
 
 class MappingTest(unittest.TestCase):
-    resource = {"service.name": "payment-service", "k8s.namespace.name": "vajrarange"}
+    resource = {"service.name": "payment-service", "k8s.namespace.name": "resiliencerange"}
 
     def test_span_becomes_trace_correlated_event(self) -> None:
         span = Span(
@@ -26,7 +26,7 @@ class MappingTest(unittest.TestCase):
             start_time_unix_nano=1_700_000_000_000_000_000,
             end_time_unix_nano=1_700_000_000_010_000_000,
             attributes=[
-                attribute("vajramesh.event_type", "deployment.changed"),
+                attribute("resilienceops.event_type", "deployment.changed"),
                 attribute("code.commit", "d821fe9"),
             ],
         )
@@ -49,8 +49,8 @@ class MappingTest(unittest.TestCase):
         )
         point.attributes.extend(
             [
-                attribute("vajramesh.slo.name", "checkout-latency"),
-                attribute("vajramesh.correlation_key", "ab" * 16),
+                attribute("resilienceops.slo.name", "checkout-latency"),
+                attribute("resilienceops.correlation_key", "ab" * 16),
             ]
         )
         event = metric_event(self.resource, metric, point)
@@ -69,7 +69,7 @@ class MappingTest(unittest.TestCase):
             min=100,
             max=100,
         )
-        point.attributes.extend([attribute("vajramesh.slo.name", "checkout-latency")])
+        point.attributes.extend([attribute("resilienceops.slo.name", "checkout-latency")])
 
         self.assertIsNone(metric_event(self.resource, metric, point))
 
@@ -82,9 +82,9 @@ class MappingTest(unittest.TestCase):
         )
         point.attributes.extend(
             [
-                attribute("vajramesh.slo.name", "checkout-error-rate"),
-                attribute("vajramesh.slo.requests", 1),
-                attribute("vajramesh.correlation_key", "cd" * 16),
+                attribute("resilienceops.slo.name", "checkout-error-rate"),
+                attribute("resilienceops.slo.requests", 1),
+                attribute("resilienceops.correlation_key", "cd" * 16),
             ]
         )
 

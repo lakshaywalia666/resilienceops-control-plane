@@ -8,13 +8,13 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 from .dashboard import dashboard_document
-from .service import VajraMeshService
+from .service import ResilienceOpsService
 
 
 def openapi_document() -> dict[str, Any]:
     return {
         "openapi": "3.1.0",
-        "info": {"title": "VajraMesh API", "version": "1.3.0"},
+        "info": {"title": "ResilienceOps API", "version": "1.3.0"},
         "paths": {
             "/": {"get": {"summary": "Read-only operator console"}},
             "/health": {"get": {"summary": "Health check"}},
@@ -79,9 +79,9 @@ def openapi_document() -> dict[str, Any]:
     }
 
 
-def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
+def make_handler(service: ResilienceOpsService) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
-        server_version = "VajraMesh/1.3.0"
+        server_version = "ResilienceOps/1.3.0"
 
         def log_message(self, format: str, *args: Any) -> None:
             request = urlsplit(self.path)
@@ -131,7 +131,7 @@ def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
                 self._send_html(HTTPStatus.OK, dashboard_document())
                 return
             if path == "/health":
-                self._send(HTTPStatus.OK, {"status": "ok", "service": "vajramesh"})
+                self._send(HTTPStatus.OK, {"status": "ok", "service": "resilienceops"})
                 return
             if path == "/openapi.json":
                 self._send(HTTPStatus.OK, openapi_document())
@@ -313,9 +313,9 @@ def make_handler(service: VajraMeshService) -> type[BaseHTTPRequestHandler]:
     return Handler
 
 
-def serve(service: VajraMeshService, host: str, port: int) -> None:
+def serve(service: ResilienceOpsService, host: str, port: int) -> None:
     server = ThreadingHTTPServer((host, port), make_handler(service))
-    print(f"VajraMesh listening on http://{host}:{port}")
+    print(f"ResilienceOps listening on http://{host}:{port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-$CredentialDirectory = Join-Path $env:USERPROFILE '.vajramesh\secrets'
+$CredentialDirectory = Join-Path $env:USERPROFILE '.resilienceops\secrets'
 $CredentialFile = Join-Path $CredentialDirectory 'gateway-lw-password.clixml'
 
 if (-not (Test-Path -LiteralPath $CredentialDirectory)) {

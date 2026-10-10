@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://vajramesh.dev/contracts/blast-radius-evaluation.schema.json",
+  "$id": "https://resilienceops.dev/contracts/blast-radius-evaluation.schema.json",
   "title": "Blast-radius evaluation request",
   "type": "object",
   "additionalProperties": false,

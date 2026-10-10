@@ -14,7 +14,7 @@ resource cost without proving a developer workflow.
 
 ## Decision
 
-VajraMesh 1.1.0 adds persistent, append-only service registrations to the
+ResilienceOps 1.1.0 adds persistent, append-only service registrations to the
 existing SQLite store and exposes them through the private control-plane API and
 console. Scorecards deterministically join declared ownership, repository,
 runbook, and SLO metadata with live topology, verified workload identity, and

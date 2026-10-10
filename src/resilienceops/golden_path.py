@@ -146,7 +146,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              platform.vajramesh.dev/ingress: allowed
+              platform.resilienceops.dev/ingress: allowed
       ports:
         - protocol: TCP
           port: 8080
@@ -279,7 +279,7 @@ class AppTest(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 ''',
-        "vajramesh.yaml": f'''apiVersion: platform.vajramesh.dev/v1alpha1
+        "resilienceops.yaml": f'''apiVersion: platform.resilienceops.dev/v1alpha1
 kind: ServiceRegistration
 metadata:
   serviceId: {service}

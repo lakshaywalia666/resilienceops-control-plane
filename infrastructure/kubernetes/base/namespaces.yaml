@@ -1,9 +1,9 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: vajramesh-system
+  name: resilienceops-system
   labels:
-    app.kubernetes.io/part-of: vajramesh
+    app.kubernetes.io/part-of: resilienceops
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/enforce-version: v1.36
     pod-security.kubernetes.io/audit: restricted
@@ -13,7 +13,7 @@ apiVersion: v1
 kind: ResourceQuota
 metadata:
   name: namespace-budget
-  namespace: vajramesh-system
+  namespace: resilienceops-system
 spec:
   hard:
     requests.cpu: "4"
@@ -27,7 +27,7 @@ apiVersion: v1
 kind: LimitRange
 metadata:
   name: container-defaults
-  namespace: vajramesh-system
+  namespace: resilienceops-system
 spec:
   limits:
     - type: Container
@@ -41,9 +41,9 @@ spec:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: vajrarange
+  name: resiliencerange
   labels:
-    app.kubernetes.io/part-of: vajramesh
+    app.kubernetes.io/part-of: resilienceops
     app.kubernetes.io/component: isolated-range
     spiffe.io/identity: enabled
     pod-security.kubernetes.io/enforce: baseline
@@ -55,7 +55,7 @@ apiVersion: v1
 kind: ResourceQuota
 metadata:
   name: range-budget
-  namespace: vajrarange
+  namespace: resiliencerange
 spec:
   hard:
     requests.cpu: "3"
@@ -69,7 +69,7 @@ apiVersion: v1
 kind: LimitRange
 metadata:
   name: container-defaults
-  namespace: vajrarange
+  namespace: resiliencerange
 spec:
   limits:
     - type: Container
@@ -83,11 +83,11 @@ spec:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: vajraedge
+  name: resilienceedge
   labels:
-    app.kubernetes.io/part-of: vajramesh
+    app.kubernetes.io/part-of: resilienceops
     app.kubernetes.io/component: logical-cluster
-    vajramesh.dev/logical-cluster: edge-lab
+    resilienceops.dev/logical-cluster: edge-lab
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/enforce-version: v1.36
     pod-security.kubernetes.io/audit: restricted
@@ -97,7 +97,7 @@ apiVersion: v1
 kind: ResourceQuota
 metadata:
   name: edge-budget
-  namespace: vajraedge
+  namespace: resilienceedge
 spec:
   hard:
     requests.cpu: 100m
@@ -111,7 +111,7 @@ apiVersion: v1
 kind: LimitRange
 metadata:
   name: edge-defaults
-  namespace: vajraedge
+  namespace: resilienceedge
 spec:
   limits:
     - type: Container
@@ -127,7 +127,7 @@ kind: Namespace
 metadata:
   name: spire-server
   labels:
-    app.kubernetes.io/part-of: vajramesh
+    app.kubernetes.io/part-of: resilienceops
     app.kubernetes.io/component: workload-identity
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/enforce-version: v1.36
@@ -168,7 +168,7 @@ kind: Namespace
 metadata:
   name: spire-system
   labels:
-    app.kubernetes.io/part-of: vajramesh
+    app.kubernetes.io/part-of: resilienceops
     app.kubernetes.io/component: workload-identity
     pod-security.kubernetes.io/enforce: privileged
     pod-security.kubernetes.io/enforce-version: v1.36
@@ -208,7 +208,7 @@ kind: Namespace
 metadata:
   name: falco
   labels:
-    app.kubernetes.io/part-of: vajramesh
+    app.kubernetes.io/part-of: resilienceops
     app.kubernetes.io/component: runtime-security
     pod-security.kubernetes.io/enforce: privileged
     pod-security.kubernetes.io/enforce-version: v1.36

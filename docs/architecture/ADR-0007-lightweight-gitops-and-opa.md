@@ -10,10 +10,10 @@ The gateway has 16 GiB RAM and must host the working control plane without turni
 ## Decision
 
 - Package the control plane and its policy service as a Helm chart.
-- Run Open Policy Agent as a small, digest-pinned service in `vajramesh-system`.
+- Run Open Policy Agent as a small, digest-pinned service in `resilienceops-system`.
 - Configure the control plane to deny remediation whenever OPA is unavailable or returns an invalid decision.
 - Install Argo CD Core `v3.4.2`, which omits the API server, UI, and SSO components.
-- Restrict the Argo CD project to this repository, the in-cluster API, and `vajramesh-system`.
+- Restrict the Argo CD project to this repository, the in-cluster API, and `resilienceops-system`.
 - Keep application synchronization manual. Approval remains a separate, audited action before Git changes are merged or synchronized.
 - Run `helm lint`, render the chart, and submit it to the live Kubernetes API with `--dry-run=server` before publication.
 

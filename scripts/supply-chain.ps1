@@ -21,8 +21,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-$Kubeconfig = Join-Path $env:USERPROFILE '.vajramesh\kubeconfigs\gateway.yaml'
-$ToolRoot = Join-Path $env:USERPROFILE '.vajramesh\tools\supply-chain'
+$Kubeconfig = Join-Path $env:USERPROFILE '.resilienceops\kubeconfigs\gateway.yaml'
+$ToolRoot = Join-Path $env:USERPROFILE '.resilienceops\tools\supply-chain'
 $SyftVersion = '1.50.0'
 $SyftSha256 = '815ee6973ec5dff6a671d7f41b0e78835a8c45b91d5a39f4743ea1cee833d3be'
 $SyftUrl = "https://github.com/anchore/syft/releases/download/v${SyftVersion}/syft_${SyftVersion}_windows_amd64.zip"
@@ -31,7 +31,7 @@ $CosignVersion = '3.1.3'
 $CosignSha256 = '9fe59be0eca1271873ce019061335eb1ac419b7059202e797828467ddabe33be'
 $CosignUrl = "https://github.com/sigstore/cosign/releases/download/v${CosignVersion}/cosign-windows-amd64.exe"
 $CosignPath = Join-Path $ToolRoot "cosign\${CosignVersion}\cosign.exe"
-$CredentialRoot = Join-Path $env:USERPROFILE '.vajramesh\credentials\supply-chain'
+$CredentialRoot = Join-Path $env:USERPROFILE '.resilienceops\credentials\supply-chain'
 $PrivateKeyPath = Join-Path $CredentialRoot 'lab-signing.key'
 $GeneratedPublicKeyPath = Join-Path $CredentialRoot 'lab-signing.pub'
 $PasswordPath = Join-Path $CredentialRoot 'lab-signing-password.clixml'
@@ -39,9 +39,9 @@ $PublicKeyPath = Join-Path $ProjectRoot 'infrastructure\security\supply-chain-la
 $Targets = @{
     Payment = [ordered]@{
         Name = 'payment-service'
-        Repository = 'vajramesh/payment-service'
+        Repository = 'resilienceops/payment-service'
         Version = '0.5.0'
-        Namespace = 'vajrarange'
+        Namespace = 'resiliencerange'
         Selector = 'app.kubernetes.io/name=payment-service'
         Container = 'payment-service'
         ServiceAccount = 'payment-service'
@@ -49,19 +49,19 @@ $Targets = @{
     }
     ControlPlane = [ordered]@{
         Name = 'control-plane'
-        Repository = 'vajramesh/control-plane'
+        Repository = 'resilienceops/control-plane'
         Version = '1.3.0'
-        Namespace = 'vajramesh-system'
-        Selector = 'app.kubernetes.io/name=vajramesh-control-plane'
+        Namespace = 'resilienceops-system'
+        Selector = 'app.kubernetes.io/name=resilienceops-control-plane'
         Container = 'api'
         ServiceAccount = 'control-plane'
         BuildPaths = @('.dockerignore', 'Dockerfile', 'src', 'docs/runbooks', 'evaluation/retrieval')
     }
     OtelAdapter = [ordered]@{
         Name = 'otel-adapter'
-        Repository = 'vajramesh/otel-adapter'
+        Repository = 'resilienceops/otel-adapter'
         Version = '0.3.0'
-        Namespace = 'vajramesh-system'
+        Namespace = 'resilienceops-system'
         Selector = 'app.kubernetes.io/name=otel-adapter'
         Container = 'adapter'
         ServiceAccount = 'default'
@@ -69,9 +69,9 @@ $Targets = @{
     }
     FalcoAdapter = [ordered]@{
         Name = 'falco-adapter'
-        Repository = 'vajramesh/falco-adapter'
+        Repository = 'resilienceops/falco-adapter'
         Version = '0.2.0'
-        Namespace = 'vajramesh-system'
+        Namespace = 'resilienceops-system'
         Selector = 'app.kubernetes.io/name=falco-adapter'
         Container = 'adapter'
         ServiceAccount = 'falco-adapter'
@@ -219,7 +219,7 @@ function Invoke-Generation {
     $PublicKeyHash = Get-CanonicalTextSha256 -Path $PublicKeyPath
     $Attestation = [ordered]@{
         schemaVersion = '1.0'
-        evidenceType = 'https://vajramesh.dev/evidence/supply-chain/v1'
+        evidenceType = 'https://resilienceops.dev/evidence/supply-chain/v1'
         generatedAt = [DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
         subject = [ordered]@{
             name = $Target.Repository
@@ -238,7 +238,7 @@ function Invoke-Generation {
             tool = [ordered]@{ name = 'syft'; version = $SyftVersion }
         }
         build = [ordered]@{
-            sourceRepository = 'git@github.com:lakshaywalia666/VajraMesh.git'
+            sourceRepository = 'git@github.com:lakshaywalia666/ResilienceOps.git'
             commit = $ImageRevision
         }
         signature = [ordered]@{
@@ -266,7 +266,7 @@ function Invoke-Emission {
     $LiveDigest = Get-LiveImageDigest
     $Event = Invoke-Verification -LiveDigest $LiveDigest
     $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
-    $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajramesh-system', 'port-forward', 'service/vajramesh-control-plane', '18080:8080')
+    $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'resilienceops-system', 'port-forward', 'service/resilienceops-control-plane', '18080:8080')
     $Forward = Start-Process -FilePath $Kubectl -ArgumentList $Arguments -WindowStyle Hidden -PassThru
     try {
         $Ready = $false
@@ -302,8 +302,8 @@ switch ($Command) {
         $SyftDirectory = Split-Path -Parent $SyftPath
         $CosignDirectory = Split-Path -Parent $CosignPath
         New-Item -ItemType Directory -Force -Path $SyftDirectory, $CosignDirectory | Out-Null
-        $SyftArchive = Join-Path $env:TEMP "vajramesh-syft-${SyftVersion}.zip"
-        $CosignDownload = Join-Path $env:TEMP "vajramesh-cosign-${CosignVersion}.exe"
+        $SyftArchive = Join-Path $env:TEMP "resilienceops-syft-${SyftVersion}.zip"
+        $CosignDownload = Join-Path $env:TEMP "resilienceops-cosign-${CosignVersion}.exe"
         try {
             if (-not (Test-Path -LiteralPath $SyftPath -PathType Leaf)) {
                 & curl.exe --fail --location --continue-at - --output $SyftArchive $SyftUrl

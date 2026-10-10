@@ -1,7 +1,7 @@
 locals {
-  name = "vajramesh-${var.environment}"
+  name = "resilienceops-${var.environment}"
   tags = {
-    Project     = "VajraMesh"
+    Project     = "ResilienceOps"
     Owner       = var.owner
     Environment = var.environment
     ExpiresAt   = var.expires_at
@@ -60,7 +60,7 @@ resource "aws_route_table_association" "this" {
 
 resource "aws_security_group" "node" {
   name_prefix = "${local.name}-"
-  description = "Restricted SSH access to VajraMesh; K3s API is not public"
+  description = "Restricted SSH access to ResilienceOps; K3s API is not public"
   vpc_id      = aws_vpc.this.id
 
   ingress {

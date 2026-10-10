@@ -14,7 +14,7 @@ From the repository root:
 
 ```powershell
 $env:PYTHONPATH = 'src'
-./.venv/Scripts/python.exe -m vajramesh evaluate-retrieval
+./.venv/Scripts/python.exe -m resilienceops evaluate-retrieval
 Remove-Item Env:PYTHONPATH
 ```
 
@@ -31,8 +31,8 @@ failed threshold exits with a non-zero status.
 Use the existing authenticated Kubernetes port-forward:
 
 ```powershell
-kubectl --kubeconfig $env:USERPROFILE/.vajramesh/kubeconfigs/gateway.yaml `
-  -n vajramesh-system port-forward service/vajramesh-control-plane 18080:8080
+kubectl --kubeconfig $env:USERPROFILE/.resilienceops/kubeconfigs/gateway.yaml `
+  -n resilienceops-system port-forward service/resilienceops-control-plane 18080:8080
 ```
 
 Then query the explanation endpoint from a second terminal:

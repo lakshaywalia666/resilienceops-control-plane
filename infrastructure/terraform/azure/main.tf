@@ -1,7 +1,7 @@
 locals {
-  name = "vajramesh-${var.environment}"
+  name = "resilienceops-${var.environment}"
   tags = {
-    project       = "VajraMesh"
+    project       = "ResilienceOps"
     owner         = var.owner
     environment   = var.environment
     "expires-at"  = var.expires_at

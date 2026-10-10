@@ -6,7 +6,7 @@ metadata:
   annotations:
     helm.sh/resource-policy: keep
   labels:
-    {{- include "vajramesh.controlPlaneLabels" . | nindent 4 }}
+    {{- include "resilienceops.controlPlaneLabels" . | nindent 4 }}
 spec:
   accessModes:
     - ReadWriteOnce

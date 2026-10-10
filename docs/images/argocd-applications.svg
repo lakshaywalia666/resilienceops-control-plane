@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="610" viewBox="0 0 1200 610" role="img" aria-labelledby="title desc">
   <title id="title">Live Argo CD application status</title>
-  <desc id="desc">Five VajraMesh applications are synchronized and healthy on 6 August 2026.</desc>
+  <desc id="desc">Five ResilienceOps applications are synchronized and healthy on 6 August 2026.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0b0f17"/><stop offset="1" stop-color="#101826"/>
@@ -22,8 +22,8 @@
     <g transform="translate(0,248)"><circle cx="72" cy="0" r="7" fill="#34d399" filter="url(#glow)"/><text x="96" y="7" fill="#e5edf8">falco</text><text x="540" y="7" fill="#34d399">Synced</text><text x="720" y="7" fill="#34d399">Healthy</text><text x="900" y="7" fill="#91a4c3">chart source</text></g>
     <g transform="translate(0,310)"><circle cx="72" cy="0" r="7" fill="#34d399" filter="url(#glow)"/><text x="96" y="7" fill="#e5edf8">spire</text><text x="540" y="7" fill="#34d399">Synced</text><text x="720" y="7" fill="#34d399">Healthy</text><text x="900" y="7" fill="#91a4c3">chart source</text></g>
     <g transform="translate(0,372)"><circle cx="72" cy="0" r="7" fill="#34d399" filter="url(#glow)"/><text x="96" y="7" fill="#e5edf8">spire-crds</text><text x="540" y="7" fill="#34d399">Synced</text><text x="720" y="7" fill="#34d399">Healthy</text><text x="900" y="7" fill="#fbbf24">0.6.0</text></g>
-    <g transform="translate(0,434)"><circle cx="72" cy="0" r="7" fill="#34d399" filter="url(#glow)"/><text x="96" y="7" fill="#e5edf8">vajramesh-control-plane</text><text x="540" y="7" fill="#34d399">Synced</text><text x="720" y="7" fill="#34d399">Healthy</text><text x="900" y="7" fill="#fbbf24">e353597d88dd</text></g>
-    <g transform="translate(0,496)"><circle cx="72" cy="0" r="7" fill="#34d399" filter="url(#glow)"/><text x="96" y="7" fill="#e5edf8">vajramesh-workloads</text><text x="540" y="7" fill="#34d399">Synced</text><text x="720" y="7" fill="#34d399">Healthy</text><text x="900" y="7" fill="#fbbf24">ea32fdfa66f6</text></g>
+    <g transform="translate(0,434)"><circle cx="72" cy="0" r="7" fill="#34d399" filter="url(#glow)"/><text x="96" y="7" fill="#e5edf8">resilienceops-control-plane</text><text x="540" y="7" fill="#34d399">Synced</text><text x="720" y="7" fill="#34d399">Healthy</text><text x="900" y="7" fill="#fbbf24">e353597d88dd</text></g>
+    <g transform="translate(0,496)"><circle cx="72" cy="0" r="7" fill="#34d399" filter="url(#glow)"/><text x="96" y="7" fill="#e5edf8">resilienceops-workloads</text><text x="540" y="7" fill="#34d399">Synced</text><text x="720" y="7" fill="#34d399">Healthy</text><text x="900" y="7" fill="#fbbf24">ea32fdfa66f6</text></g>
   </g>
   <rect x="56" y="535" width="1088" height="30" rx="8" fill="#0c2f28"/><text x="76" y="556" fill="#6ee7b7" font-family="Inter,Segoe UI,sans-serif" font-weight="600" font-size="15">5 / 5 applications synchronized and healthy · exact reviewed control-plane SHA pinned</text>
 </svg>

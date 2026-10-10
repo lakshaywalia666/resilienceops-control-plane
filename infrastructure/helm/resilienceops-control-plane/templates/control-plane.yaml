@@ -4,19 +4,19 @@ metadata:
   name: control-plane
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "vajramesh.controlPlaneLabels" . | nindent 4 }}
+    {{- include "resilienceops.controlPlaneLabels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   strategy:
     type: Recreate
   selector:
     matchLabels:
-      app.kubernetes.io/name: vajramesh-control-plane
+      app.kubernetes.io/name: resilienceops-control-plane
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: vajramesh-control-plane
-        app.kubernetes.io/part-of: vajramesh
+        app.kubernetes.io/name: resilienceops-control-plane
+        app.kubernetes.io/part-of: resilienceops
     spec:
       serviceAccountName: control-plane
       automountServiceAccountToken: false
@@ -34,9 +34,9 @@ spec:
           args:
             - python
             - -m
-            - vajramesh
+            - resilienceops
             - --database
-            - /data/vajramesh.db
+            - /data/resilienceops.db
             - serve
             - --host
             - 0.0.0.0
@@ -45,8 +45,8 @@ spec:
           env:
             - name: PYTHONPATH
               value: /app/src
-            - name: VAJRAMESH_OPA_URL
-              value: http://vajramesh-opa:8181/v1/data/vajramesh/remediation/decision
+            - name: RESILIENCEOPS_OPA_URL
+              value: http://resilienceops-opa:8181/v1/data/resilienceops/remediation/decision
           ports:
             - name: http
               containerPort: {{ .Values.service.port }}
@@ -88,13 +88,13 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: vajramesh-control-plane
+  name: resilienceops-control-plane
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "vajramesh.controlPlaneLabels" . | nindent 4 }}
+    {{- include "resilienceops.controlPlaneLabels" . | nindent 4 }}
 spec:
   selector:
-    app.kubernetes.io/name: vajramesh-control-plane
+    app.kubernetes.io/name: resilienceops-control-plane
   ports:
     - name: http
       port: {{ .Values.service.port }}

@@ -8,7 +8,7 @@ from .verification import VerificationError, verify_evidence
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Verify signed VajraMesh supply-chain evidence")
+    parser = argparse.ArgumentParser(description="Verify signed ResilienceOps supply-chain evidence")
     parser.add_argument("--attestation", required=True, type=Path)
     parser.add_argument("--sbom", required=True, type=Path)
     parser.add_argument("--bundle", required=True, type=Path)

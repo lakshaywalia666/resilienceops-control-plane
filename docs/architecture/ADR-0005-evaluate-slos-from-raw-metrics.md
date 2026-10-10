@@ -10,7 +10,7 @@ The first metric increment proved transport by having the payment workload label
 ## Decision
 
 - The payment workload emits raw OTLP histogram and counter points with trace correlation, service identity, and an SLO name.
-- The workload does not set `vajramesh.event_type` on metric points.
+- The workload does not set `resilienceops.event_type` on metric points.
 - A pure evaluator module behind the Collector owns two lab objectives: checkout latency must not exceed 250 ms and checkout error ratio must not exceed 5%.
 - Only measurements carrying the expected SLO identity are evaluated.
 - Values within the objective create no canonical event.

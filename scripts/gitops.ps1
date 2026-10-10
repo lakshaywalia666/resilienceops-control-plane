@@ -2,13 +2,13 @@ param(
     [Parameter(Position = 0)]
     [ValidateSet('Validate', 'Status', 'InstallCore', 'RegisterRepository', 'ApplyApplication')]
     [string]$Command = 'Status',
-    [string]$PrivateKeyPath = (Join-Path $env:USERPROFILE '.vajramesh\credentials\github-vajramesh-deploy')
+    [string]$PrivateKeyPath = (Join-Path $env:USERPROFILE '.resilienceops\credentials\github-resilienceops-deploy')
 )
 
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-$Kubeconfig = Join-Path $env:USERPROFILE '.vajramesh\kubeconfigs\gateway.yaml'
-$Chart = Join-Path $ProjectRoot 'infrastructure\helm\vajramesh-control-plane'
+$Kubeconfig = Join-Path $env:USERPROFILE '.resilienceops\kubeconfigs\gateway.yaml'
+$Chart = Join-Path $ProjectRoot 'infrastructure\helm\resilienceops-control-plane'
 $ArgoVersion = 'v3.4.2'
 $ArgoInstall = "https://raw.githubusercontent.com/argoproj/argo-cd/$ArgoVersion/manifests/core-install.yaml"
 
@@ -17,11 +17,11 @@ function Get-HelmPath {
     if ($CommandInfo) {
         return $CommandInfo.Source
     }
-    $Bundled = Join-Path $env:USERPROFILE '.vajramesh\tools\helm\4.2.0\windows-amd64\helm.exe'
+    $Bundled = Join-Path $env:USERPROFILE '.resilienceops\tools\helm\4.2.0\windows-amd64\helm.exe'
     if (Test-Path -LiteralPath $Bundled) {
         return $Bundled
     }
-    throw 'Helm 4.2.0 was not found on PATH or in the VajraMesh tools directory.'
+    throw 'Helm 4.2.0 was not found on PATH or in the ResilienceOps tools directory.'
 }
 
 function Assert-Kubeconfig {
@@ -36,9 +36,9 @@ switch ($Command) {
         $Helm = Get-HelmPath
         & $Helm lint $Chart
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        $Rendered = Join-Path $env:TEMP 'vajramesh-control-plane-rendered.yaml'
+        $Rendered = Join-Path $env:TEMP 'resilienceops-control-plane-rendered.yaml'
         try {
-            & $Helm template vajramesh-control-plane $Chart --namespace vajramesh-system | Out-File -LiteralPath $Rendered -Encoding utf8
+            & $Helm template resilienceops-control-plane $Chart --namespace resilienceops-system | Out-File -LiteralPath $Rendered -Encoding utf8
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             & kubectl --kubeconfig $Kubeconfig apply --dry-run=server -f $Rendered
         } finally {
@@ -77,9 +77,9 @@ switch ($Command) {
         if (-not (Test-Path -LiteralPath $PrivateKeyPath -PathType Leaf)) {
             throw "GitHub deploy private key not found: $PrivateKeyPath"
         }
-        $Secret = & kubectl --kubeconfig $Kubeconfig create secret generic repo-vajramesh -n argocd `
+        $Secret = & kubectl --kubeconfig $Kubeconfig create secret generic repo-resilienceops -n argocd `
             --from-literal=type=git `
-            --from-literal=url=git@github.com:lakshaywalia666/VajraMesh.git `
+            --from-literal=url=git@github.com:lakshaywalia666/ResilienceOps.git `
             --from-file=sshPrivateKey=$PrivateKeyPath `
             --dry-run=client -o yaml
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -89,7 +89,7 @@ switch ($Command) {
     }
     'ApplyApplication' {
         Assert-Kubeconfig
-        & kubectl --kubeconfig $Kubeconfig get secret repo-vajramesh -n argocd | Out-Null
+        & kubectl --kubeconfig $Kubeconfig get secret repo-resilienceops -n argocd | Out-Null
         if ($LASTEXITCODE -ne 0) {
             throw 'Argo CD repository credential is missing. Run RegisterRepository first.'
         }

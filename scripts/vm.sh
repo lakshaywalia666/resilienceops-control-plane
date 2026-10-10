@@ -9,4 +9,4 @@ COMMAND=${1:-serve}
 if [ "$COMMAND" = "test" ]; then
   exec python3 -m unittest discover -s tests -v
 fi
-exec python3 -m vajramesh "$COMMAND"
+exec python3 -m resilienceops "$COMMAND"

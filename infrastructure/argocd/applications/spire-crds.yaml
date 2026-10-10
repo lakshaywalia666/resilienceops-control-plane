@@ -4,7 +4,7 @@ metadata:
   name: spire-crds
   namespace: argocd
 spec:
-  project: vajramesh-security
+  project: resilienceops-security
   source:
     repoURL: https://spiffe.github.io/helm-charts-hardened/
     chart: spire-crds

@@ -14,19 +14,19 @@ from .retrieval_evaluation import (
     evaluate_poisoned_documents,
     load_cases,
 )
-from .service import VajraMeshService
+from .service import ResilienceOpsService
 from .store import Store
 
 
 def parser() -> argparse.ArgumentParser:
-    value = argparse.ArgumentParser(prog="vajramesh")
+    value = argparse.ArgumentParser(prog="resilienceops")
     value.add_argument(
-        "--database", default=os.getenv("VAJRAMESH_DB", "data/vajramesh.db"), help="SQLite path"
+        "--database", default=os.getenv("RESILIENCEOPS_DB", "data/resilienceops.db"), help="SQLite path"
     )
     commands = value.add_subparsers(dest="command", required=True)
     serve_command = commands.add_parser("serve", help="run the HTTP API")
-    serve_command.add_argument("--host", default=os.getenv("VAJRAMESH_HOST", "127.0.0.1"))
-    serve_command.add_argument("--port", type=int, default=int(os.getenv("VAJRAMESH_PORT", "8080")))
+    serve_command.add_argument("--host", default=os.getenv("RESILIENCEOPS_HOST", "127.0.0.1"))
+    serve_command.add_argument("--port", type=int, default=int(os.getenv("RESILIENCEOPS_PORT", "8080")))
     commands.add_parser("demo", help="run the complete local vertical path")
     commands.add_parser("incidents", help="list persisted incidents")
     commands.add_parser("audit", help="list audit records")
@@ -66,7 +66,7 @@ def main() -> None:
     if args.command == "backup" and database != ":memory:" and not database.is_file():
         raise FileNotFoundError(f"live SQLite database not found: {database}")
     if args.command == "evaluate-retrieval":
-        runbook_directory = Path(os.getenv("VAJRAMESH_RUNBOOK_DIR", "docs/runbooks"))
+        runbook_directory = Path(os.getenv("RESILIENCEOPS_RUNBOOK_DIR", "docs/runbooks"))
         knowledge = RunbookIndex.from_directory(runbook_directory)
         cases = load_cases(args.cases)
         retrieval = evaluate(knowledge, cases)
@@ -91,10 +91,10 @@ def main() -> None:
         return
     knowledge = RunbookIndex.empty()
     if args.command == "serve":
-        runbook_directory = Path(os.getenv("VAJRAMESH_RUNBOOK_DIR", "docs/runbooks"))
+        runbook_directory = Path(os.getenv("RESILIENCEOPS_RUNBOOK_DIR", "docs/runbooks"))
         knowledge = RunbookIndex.from_directory(runbook_directory)
     store = Store(database)
-    service = VajraMeshService(store, knowledge=knowledge)
+    service = ResilienceOpsService(store, knowledge=knowledge)
     try:
         if args.command == "serve":
             serve(service, args.host, args.port)

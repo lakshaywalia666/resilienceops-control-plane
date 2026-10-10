@@ -1,4 +1,4 @@
-# VajraMesh portable infrastructure
+# ResilienceOps portable infrastructure
 
 This directory provides four isolated Terraform roots for a small, single-node K3s target. It intentionally does **not** deploy managed Kubernetes, expose the Kubernetes API, store cloud credentials, or run remote-exec provisioners.
 
@@ -34,14 +34,14 @@ terraform fmt -check
 terraform validate
 # Before planning, set confirm_costs=true (or confirm_existing_host=true on-prem).
 # This acknowledges the selected target; it does not create anything by itself.
-terraform plan -out vajramesh.tfplan
+terraform plan -out resilienceops.tfplan
 ```
 
 For a cloud experiment, review the complete plan and current provider pricing/free-tier terms. Only then set `confirm_costs = true`, make a fresh saved plan, and apply that exact plan:
 
 ```bash
-terraform plan -out vajramesh.tfplan
-terraform apply vajramesh.tfplan
+terraform plan -out resilienceops.tfplan
+terraform apply resilienceops.tfplan
 ```
 
 After cloud-init finishes, check the node using the `k3s_status_command` output. Deploy the application with `scripts/deploy-target.ps1` or `scripts/deploy-target.sh`.

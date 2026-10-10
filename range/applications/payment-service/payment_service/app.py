@@ -25,7 +25,7 @@ CHECKOUT_ERRORS = METER.create_counter(
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "VajraRangePayment/0.4"
+    server_version = "ResilienceRangePayment/0.4"
 
     def log_message(self, format: str, *args: Any) -> None:
         print(f"{self.address_string()} - {format % args}", flush=True)
@@ -84,8 +84,8 @@ class Handler(BaseHTTPRequestHandler):
             with TRACER.start_as_current_span(
                 "deployment.changed",
                 attributes={
-                    "vajramesh.event_type": "deployment.changed",
-                    "vajramesh.service": "payment-service",
+                    "resilienceops.event_type": "deployment.changed",
+                    "resilienceops.service": "payment-service",
                     "code.commit": "bad-release-d821fe9",
                     "evidence.replicas_before": 3,
                     "evidence.replicas_after": 2,
@@ -95,8 +95,8 @@ class Handler(BaseHTTPRequestHandler):
             with TRACER.start_as_current_span(
                 "postgres.query",
                 attributes={
-                    "vajramesh.event_type": "database.latency_high",
-                    "vajramesh.service": "postgresql",
+                    "resilienceops.event_type": "database.latency_high",
+                    "resilienceops.service": "postgresql",
                     "db.system.name": "postgresql",
                     "evidence.latency_ms": 350,
                 },
@@ -106,8 +106,8 @@ class Handler(BaseHTTPRequestHandler):
             with TRACER.start_as_current_span(
                 "checkout.slo",
                 attributes={
-                    "vajramesh.service": "payment-service",
-                    "vajramesh.slo.name": "checkout-latency",
+                    "resilienceops.service": "payment-service",
+                    "resilienceops.slo.name": "checkout-latency",
                 },
             ) as slo_span:
                 slo_span.set_status(Status(StatusCode.ERROR, "checkout latency SLO breached"))

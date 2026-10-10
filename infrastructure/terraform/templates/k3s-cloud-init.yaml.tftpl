@@ -9,7 +9,7 @@ packages:
   - socat
 
 write_files:
-  - path: /etc/ssh/sshd_config.d/99-vajramesh.conf
+  - path: /etc/ssh/sshd_config.d/99-resilienceops.conf
     owner: root:root
     permissions: "0644"
     content: |
@@ -53,7 +53,7 @@ write_files:
 
       [Install]
       WantedBy=multi-user.target
-  - path: /usr/local/sbin/install-vajramesh-k3s
+  - path: /usr/local/sbin/install-resilienceops-k3s
     owner: root:root
     permissions: "0700"
     content: |
@@ -72,6 +72,6 @@ write_files:
 
 runcmd:
   - systemctl restart ssh || systemctl restart sshd
-  - /usr/local/sbin/install-vajramesh-k3s
+  - /usr/local/sbin/install-resilienceops-k3s
 
-final_message: "VajraMesh K3s host bootstrap completed"
+final_message: "ResilienceOps K3s host bootstrap completed"

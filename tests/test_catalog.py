@@ -4,9 +4,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vajramesh.retrieval import RunbookIndex
-from vajramesh.service import VajraMeshService
-from vajramesh.store import Store
+from resilienceops.retrieval import RunbookIndex
+from resilienceops.service import ResilienceOpsService
+from resilienceops.store import Store
 
 
 PROJECT_ROOT = Path(__file__).parents[1]
@@ -22,8 +22,8 @@ def registration(**overrides: object) -> dict[str, object]:
         "tier": 1,
         "data_classification": "confidential",
         "cluster": "gateway-lab",
-        "namespace": "vajrarange",
-        "repository": "https://github.com/lakshaywalia666/VajraMesh",
+        "namespace": "resiliencerange",
+        "repository": "https://github.com/lakshaywalia666/resilienceops-control-plane",
         "runbook": "docs/runbooks/m3-identity-runtime-evidence.md",
         "slo_target": 99.9,
     }
@@ -34,7 +34,7 @@ def registration(**overrides: object) -> dict[str, object]:
 class ServiceCatalogTest(unittest.TestCase):
     def setUp(self) -> None:
         self.store = Store(":memory:")
-        self.service = VajraMeshService(
+        self.service = ResilienceOpsService(
             self.store, knowledge=RunbookIndex.from_directory(RUNBOOKS)
         )
 
@@ -64,7 +64,7 @@ class ServiceCatalogTest(unittest.TestCase):
                         "kind": "service",
                         "name": "payment-service",
                         "cluster": "gateway-lab",
-                        "namespace": "vajrarange",
+                        "namespace": "resiliencerange",
                         "observed_at": "2026-08-06T10:00:00Z",
                     }
                 ],
@@ -76,11 +76,11 @@ class ServiceCatalogTest(unittest.TestCase):
                 "event_id": "evt_catalog_attestation",
                 "timestamp": "2026-08-06T10:01:00Z",
                 "cluster": "gateway-lab",
-                "namespace": "vajrarange",
+                "namespace": "resiliencerange",
                 "service": "payment-service",
                 "event_type": "deployment.attested",
                 "source": "supply-chain-verifier",
-                "workload_identity": "spiffe://vajramesh.local/ns/vajrarange/sa/payment-service",
+                "workload_identity": "spiffe://resilienceops.local/ns/resiliencerange/sa/payment-service",
                 "attributes": {
                     "correlation_key": "catalog-evidence",
                     "identity_verified": True,

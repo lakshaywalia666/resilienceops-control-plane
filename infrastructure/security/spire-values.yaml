@@ -1,11 +1,11 @@
 global:
   spire:
     clusterName: gateway
-    trustDomain: vajramesh.local
+    trustDomain: resilienceops.local
     caSubject:
       country: IN
-      organization: VajraMesh
-      commonName: vajramesh.local
+      organization: ResilienceOps
+      commonName: resilienceops.local
     persistence:
       storageClass: local-path
     recommendations:

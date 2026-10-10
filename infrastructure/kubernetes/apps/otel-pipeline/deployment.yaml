@@ -43,8 +43,8 @@ data:
         timeout: 1s
         send_batch_size: 256
     exporters:
-      otlp_http/vajramesh:
-        endpoint: http://otel-adapter.vajramesh-system.svc.cluster.local:4318
+      otlp_http/resilienceops:
+        endpoint: http://otel-adapter.resilienceops-system.svc.cluster.local:4318
         compression: none
     extensions:
       health_check:
@@ -55,11 +55,11 @@ data:
         traces:
           receivers: [otlp]
           processors: [memory_limiter, batch]
-          exporters: [otlp_http/vajramesh]
+          exporters: [otlp_http/resilienceops]
         metrics:
           receivers: [otlp]
           processors: [memory_limiter, batch]
-          exporters: [otlp_http/vajramesh]
+          exporters: [otlp_http/resilienceops]
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -68,7 +68,7 @@ metadata:
   namespace: observability
   labels:
     app.kubernetes.io/name: otel-collector
-    app.kubernetes.io/part-of: vajramesh
+    app.kubernetes.io/part-of: resilienceops
 spec:
   replicas: 1
   selector:
@@ -77,10 +77,10 @@ spec:
   template:
     metadata:
       annotations:
-        vajramesh.io/config-version: "2"
+        resilienceops.io/config-version: "2"
       labels:
         app.kubernetes.io/name: otel-collector
-        app.kubernetes.io/part-of: vajramesh
+        app.kubernetes.io/part-of: resilienceops
     spec:
       enableServiceLinks: false
       automountServiceAccountToken: false
@@ -162,10 +162,10 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: otel-adapter
-  namespace: vajramesh-system
+  namespace: resilienceops-system
   labels:
     app.kubernetes.io/name: otel-adapter
-    app.kubernetes.io/part-of: vajramesh
+    app.kubernetes.io/part-of: resilienceops
 spec:
   replicas: 1
   selector:
@@ -175,7 +175,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: otel-adapter
-        app.kubernetes.io/part-of: vajramesh
+        app.kubernetes.io/part-of: resilienceops
     spec:
       enableServiceLinks: false
       automountServiceAccountToken: false
@@ -187,11 +187,11 @@ spec:
           type: RuntimeDefault
       containers:
         - name: adapter
-          image: vajramesh/otel-adapter:0.3.0
+          image: resilienceops/otel-adapter:0.3.0
           imagePullPolicy: IfNotPresent
           env:
-            - name: VAJRAMESH_CONTROL_PLANE_URL
-              value: http://vajramesh-control-plane.vajramesh-system.svc.cluster.local:8080
+            - name: RESILIENCEOPS_CONTROL_PLANE_URL
+              value: http://resilienceops-control-plane.resilienceops-system.svc.cluster.local:8080
           ports:
             - name: http
               containerPort: 4318
@@ -233,7 +233,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: otel-adapter
-  namespace: vajramesh-system
+  namespace: resilienceops-system
 spec:
   selector:
     app.kubernetes.io/name: otel-adapter
@@ -291,7 +291,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: vajrarange
+              kubernetes.io/metadata.name: resiliencerange
           podSelector:
             matchLabels:
               app.kubernetes.io/name: payment-service
@@ -314,7 +314,7 @@ spec:
     - to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: vajramesh-system
+              kubernetes.io/metadata.name: resilienceops-system
           podSelector:
             matchLabels:
               app.kubernetes.io/name: otel-adapter
@@ -326,7 +326,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: adapter-from-collector
-  namespace: vajramesh-system
+  namespace: resilienceops-system
 spec:
   podSelector:
     matchLabels:
@@ -349,7 +349,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: adapter-to-control-plane
-  namespace: vajramesh-system
+  namespace: resilienceops-system
 spec:
   podSelector:
     matchLabels:
@@ -360,7 +360,7 @@ spec:
     - to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: vajramesh-control-plane
+              app.kubernetes.io/name: resilienceops-control-plane
       ports:
         - protocol: TCP
           port: 8080
@@ -369,11 +369,11 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: control-plane-from-adapter
-  namespace: vajramesh-system
+  namespace: resilienceops-system
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: vajramesh-control-plane
+      app.kubernetes.io/name: resilienceops-control-plane
   policyTypes:
     - Ingress
   ingress:

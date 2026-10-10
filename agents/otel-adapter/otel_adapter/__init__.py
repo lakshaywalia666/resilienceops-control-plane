@@ -1,1 +1,1 @@
-"""OTLP-to-VajraMesh canonical event adapter."""
+"""OTLP-to-ResilienceOps canonical event adapter."""

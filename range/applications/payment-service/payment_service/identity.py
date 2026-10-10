@@ -12,8 +12,8 @@ class WorkloadIdentityError(RuntimeError):
 
 def expected_identity() -> str:
     return os.getenv(
-        "VAJRAMESH_EXPECTED_SPIFFE_ID",
-        "spiffe://vajramesh.local/ns/vajrarange/sa/payment-service",
+        "RESILIENCEOPS_EXPECTED_SPIFFE_ID",
+        "spiffe://resilienceops.local/ns/resiliencerange/sa/payment-service",
     )
 
 

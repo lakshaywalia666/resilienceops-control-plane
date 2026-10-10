@@ -7,7 +7,7 @@
 - Interface: `wlo1`
 - Address: `192.168.1.18/24`
 - Default gateway and DNS: `192.168.1.1`
-- Local private key: `%USERPROFILE%\.ssh\vajramesh_gateway_ed25519`
+- Local private key: `%USERPROFILE%\.ssh\resilienceops_gateway_ed25519`
 
 Use the project wrapper:
 
@@ -20,7 +20,7 @@ Use the project wrapper:
 Direct access if the wrapper is unavailable:
 
 ```powershell
-ssh -i $env:USERPROFILE\.ssh\vajramesh_gateway_ed25519 -o IdentitiesOnly=yes lw@192.168.1.18
+ssh -i $env:USERPROFILE\.ssh\resilienceops_gateway_ed25519 -o IdentitiesOnly=yes lw@192.168.1.18
 ```
 
 ## SSH security state
@@ -28,7 +28,7 @@ ssh -i $env:USERPROFILE\.ssh\vajramesh_gateway_ed25519 -o IdentitiesOnly=yes lw@
 The dedicated Ed25519 key is installed. Password authentication and keyboard-interactive authentication are disabled for SSH, and root SSH login is disabled. The server drop-in is:
 
 ```text
-/etc/ssh/sshd_config.d/60-vajramesh-hardening.conf
+/etc/ssh/sshd_config.d/60-resilienceops-hardening.conf
 ```
 
 Do not copy the private key into the repository, gateway, cloud VM, or chat.
@@ -38,7 +38,7 @@ Do not copy the private key into the repository, gateway, cloud VM, or chat.
 The intended rotated sudo password is stored as a Windows DPAPI-protected SecureString at:
 
 ```text
-%USERPROFILE%\.vajramesh\secrets\gateway-lw-password.clixml
+%USERPROFILE%\.resilienceops\secrets\gateway-lw-password.clixml
 ```
 
 It can only be decrypted by the same Windows user on the same machine. Never commit or copy this file.
@@ -66,7 +66,7 @@ Choose a new password interactively. Do not send it through chat. After the norm
 
 ```powershell
 $secure = Read-Host 'New gateway sudo password' -AsSecureString
-$secure | Export-Clixml "$env:USERPROFILE\.vajramesh\secrets\gateway-lw-password.clixml"
+$secure | Export-Clixml "$env:USERPROFILE\.resilienceops\secrets\gateway-lw-password.clixml"
 ```
 
 Then verify locally:
@@ -81,7 +81,7 @@ sudo -k true
 The pre-change Netplan profile is retained on the gateway as:
 
 ```text
-/etc/netplan/90-NM-43c78558-8640-4b48-9808-867a08eb7c9e.yaml.vajramesh-before-static-ip
+/etc/netplan/90-NM-43c78558-8640-4b48-9808-867a08eb7c9e.yaml.resilienceops-before-static-ip
 ```
 
 Rollback requires local console or working sudo access. Do not restore it remotely unless another management path is already verified.
@@ -94,7 +94,7 @@ Run the root bootstrap only after `Preflight` passes and sudo is verified:
 ./scripts/gateway.ps1 Bootstrap
 ```
 
-The bootstrap installs only K3s prerequisites and creates VajraMesh directories. It does not install K3s, open firewall ports, or activate paid/cloud resources.
+The bootstrap installs only K3s prerequisites and creates ResilienceOps directories. It does not install K3s, open firewall ports, or activate paid/cloud resources.
 
 ## K3s installation
 
@@ -112,7 +112,7 @@ The current pin is `v1.36.2+k3s1`. The installer downloads the official binary a
 Preparation disables swap for the control-plane node. The original file is retained at:
 
 ```text
-/etc/fstab.vajramesh-before-k3s
+/etc/fstab.resilienceops-before-k3s
 ```
 
-The kubeconfig is stored outside the repository at `%USERPROFILE%\.vajramesh\kubeconfigs\gateway.yaml` with a user-only ACL. Use `./scripts/cluster.ps1 Status` to test it.
+The kubeconfig is stored outside the repository at `%USERPROFILE%\.resilienceops\kubeconfigs\gateway.yaml` with a user-only ACL. Use `./scripts/cluster.ps1 Status` to test it.

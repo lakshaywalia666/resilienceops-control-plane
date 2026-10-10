@@ -13,7 +13,7 @@ broker can safely be considered.
 
 ## Decision
 
-VajraMesh 1.3.0 persists the complete immutable preview, its canonical manifest
+ResilienceOps 1.3.0 persists the complete immutable preview, its canonical manifest
 SHA-256, request metadata, decision, reviewer, timestamps, status, and export
 count in SQLite. Requests expire 24 hours after creation.
 

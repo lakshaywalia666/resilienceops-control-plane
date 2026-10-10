@@ -65,7 +65,7 @@ def _required_string(value: dict[str, Any], key: str) -> str:
 def _validate_attestation(attestation: dict[str, Any], sbom_path: Path) -> None:
     if attestation.get("schemaVersion") != "1.0":
         raise VerificationError("unsupported evidence schemaVersion")
-    if attestation.get("evidenceType") != "https://vajramesh.dev/evidence/supply-chain/v1":
+    if attestation.get("evidenceType") != "https://resilienceops.dev/evidence/supply-chain/v1":
         raise VerificationError("unsupported evidenceType")
     try:
         datetime.fromisoformat(_required_string(attestation, "generatedAt").replace("Z", "+00:00"))

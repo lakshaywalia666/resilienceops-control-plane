@@ -17,12 +17,12 @@ class Resolver:
 def alert(**overrides: object) -> dict[str, object]:
     value: dict[str, object] = {
         "time": "2026-08-06T10:00:00.123456Z",
-        "rule": "VajraRange Sensitive File Read",
+        "rule": "ResilienceRange Sensitive File Read",
         "priority": "Warning",
         "output_fields": {
             "evt.num": "42",
-            "fd.name": "/var/run/vajrarange/decoy/credential",
-            "k8s.ns.name": "vajrarange",
+            "fd.name": "/var/run/resiliencerange/decoy/credential",
+            "k8s.ns.name": "resiliencerange",
             "k8s.pod.name": "runtime-probe-abc",
             "k8s.pod.uid": "7f7d20d8-3df3-4ac5-8f45-5f9a684b7f47",
             "proc.name": "cat",
@@ -39,7 +39,7 @@ class MappingTests(unittest.TestCase):
         self.assertEqual(event["service"], "runtime-probe")
         self.assertEqual(
             event["workload_identity"],
-            "spiffe://vajramesh.local/ns/vajrarange/sa/runtime-probe",
+            "spiffe://resilienceops.local/ns/resiliencerange/sa/runtime-probe",
         )
         self.assertIs(event["attributes"]["identity_verified"], True)
         self.assertEqual(event["attributes"]["identity_verifier"], "kubernetes-api")
@@ -58,7 +58,7 @@ class MappingTests(unittest.TestCase):
     def test_rejects_events_outside_the_range_namespace(self) -> None:
         value = alert()
         value["output_fields"] = {**value["output_fields"], "k8s.ns.name": "default"}
-        with self.assertRaisesRegex(AlertRejected, "outside VajraRange"):
+        with self.assertRaisesRegex(AlertRejected, "outside ResilienceRange"):
             canonical_event(value, Resolver())
 
     def test_rejects_a_pod_uid_mismatch(self) -> None:

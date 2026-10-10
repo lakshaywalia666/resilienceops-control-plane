@@ -28,14 +28,14 @@ class SupplyChainVerificationTests(unittest.TestCase):
         self.runtime_digest = "sha256:" + "a" * 64
         self.value = {
             "schemaVersion": "1.0",
-            "evidenceType": "https://vajramesh.dev/evidence/supply-chain/v1",
+            "evidenceType": "https://resilienceops.dev/evidence/supply-chain/v1",
             "generatedAt": "2026-08-06T04:00:00Z",
             "subject": {
-                "name": "vajramesh/payment-service",
+                "name": "resilienceops/payment-service",
                 "imageTag": "0.5.0",
                 "imageBuildDigest": "sha256:" + "b" * 64,
                 "imageRuntimeDigest": self.runtime_digest,
-                "namespace": "vajrarange",
+                "namespace": "resiliencerange",
                 "service": "payment-service",
                 "serviceAccount": "payment-service",
             },
@@ -47,7 +47,7 @@ class SupplyChainVerificationTests(unittest.TestCase):
                 "tool": {"name": "syft", "version": "1.50.0"},
             },
             "build": {
-                "sourceRepository": "git@github.com:lakshaywalia666/VajraMesh.git",
+                "sourceRepository": "git@github.com:lakshaywalia666/ResilienceOps.git",
                 "commit": "c" * 40,
             },
             "signature": {

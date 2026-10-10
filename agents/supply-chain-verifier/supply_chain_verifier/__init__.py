@@ -1,4 +1,4 @@
-"""Offline verification for signed VajraMesh supply-chain evidence."""
+"""Offline verification for signed ResilienceOps supply-chain evidence."""
 
 from .verification import VerificationError, verify_evidence
 

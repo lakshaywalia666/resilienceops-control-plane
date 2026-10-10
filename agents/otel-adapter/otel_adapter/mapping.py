@@ -43,8 +43,8 @@ def base_event(
 ) -> dict[str, Any]:
     return {
         "timestamp": timestamp(time_unix_nano),
-        "cluster": str(resource.get("vajramesh.cluster", "development-cluster")),
-        "namespace": str(resource.get("k8s.namespace.name", "vajrarange")),
+        "cluster": str(resource.get("resilienceops.cluster", "development-cluster")),
+        "namespace": str(resource.get("k8s.namespace.name", "resiliencerange")),
         "service": service,
         "event_type": event_type,
         "source": "opentelemetry-collector",
@@ -55,18 +55,18 @@ def base_event(
 
 def span_event(resource: dict[str, Any], span: Span) -> dict[str, Any] | None:
     values = attributes(span.attributes)
-    event_type = values.get("vajramesh.event_type")
+    event_type = values.get("resilienceops.event_type")
     if not event_type:
         return None
     trace_id = span.trace_id.hex()
     span_id = span.span_id.hex()
-    service = str(values.get("vajramesh.service") or resource.get("service.name", "unknown-service"))
+    service = str(values.get("resilienceops.service") or resource.get("service.name", "unknown-service"))
     result = base_event(resource, str(event_type), service, trace_id, span.end_time_unix_nano)
     result["event_id"] = event_id(f"span:{trace_id}:{span_id}:{event_type}")
     result["commit"] = values.get("code.commit")
     result["image_digest"] = values.get("container.image.digest")
     result["attributes"] = {
-        "correlation_key": str(values.get("vajramesh.correlation_key") or trace_id),
+        "correlation_key": str(values.get("resilienceops.correlation_key") or trace_id),
         "duration_ms": round((span.end_time_unix_nano - span.start_time_unix_nano) / 1_000_000, 3),
         "span_id": span_id,
         "span_name": span.name,
@@ -95,14 +95,14 @@ def metric_event(resource: dict[str, Any], metric: Metric, point: Any) -> dict[s
     values = attributes(point.attributes)
     measurement = metric_value(metric, point)
     evaluation = evaluate(metric.name, measurement, values)
-    event_type = values.get("vajramesh.event_type") or (
+    event_type = values.get("resilienceops.event_type") or (
         evaluation.event_type if evaluation else None
     )
     if not event_type:
         return None
-    correlation_key = str(values.get("vajramesh.correlation_key", ""))
+    correlation_key = str(values.get("resilienceops.correlation_key", ""))
     trace_id = correlation_key if len(correlation_key) == 32 else ""
-    service = str(values.get("vajramesh.service") or resource.get("service.name", "unknown-service"))
+    service = str(values.get("resilienceops.service") or resource.get("service.name", "unknown-service"))
     result = base_event(resource, str(event_type), service, trace_id, point.time_unix_nano)
     identity = f"metric:{metric.name}:{point.start_time_unix_nano}:{point.time_unix_nano}:{correlation_key}"
     result["event_id"] = event_id(identity)

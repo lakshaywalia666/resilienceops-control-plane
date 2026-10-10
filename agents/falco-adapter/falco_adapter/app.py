@@ -12,8 +12,8 @@ from .mapping import AlertRejected, canonical_event
 
 
 CONTROL_PLANE = os.getenv(
-    "VAJRAMESH_CONTROL_PLANE_URL",
-    "http://vajramesh-control-plane.vajramesh-system.svc.cluster.local:8080",
+    "RESILIENCEOPS_CONTROL_PLANE_URL",
+    "http://resilienceops-control-plane.resilienceops-system.svc.cluster.local:8080",
 ).rstrip("/")
 
 
@@ -30,7 +30,7 @@ def post_event(payload: dict[str, Any]) -> None:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "VajraMeshFalcoAdapter/0.2"
+    server_version = "ResilienceOpsFalcoAdapter/0.2"
     resolver = KubernetesPodResolver()
 
     def log_message(self, format: str, *args: Any) -> None:
@@ -76,8 +76,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    host = os.getenv("VAJRAMESH_FALCO_ADAPTER_HOST", "0.0.0.0")
-    port = int(os.getenv("VAJRAMESH_FALCO_ADAPTER_PORT", "8766"))
+    host = os.getenv("RESILIENCEOPS_FALCO_ADAPTER_HOST", "0.0.0.0")
+    port = int(os.getenv("RESILIENCEOPS_FALCO_ADAPTER_PORT", "8766"))
     server = ThreadingHTTPServer((host, port), Handler)
     print(f"falco-adapter listening on http://{host}:{port}", flush=True)
     try:

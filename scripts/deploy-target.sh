@@ -9,7 +9,7 @@ usage() {
 action="${1:-}"
 [[ "$action" == "deploy" || "$action" == "status" ]] || usage
 shift
-target=""; identity=""; ssh_user="ubuntu"; namespace="vajramesh"; version="1.3.0"
+target=""; identity=""; ssh_user="ubuntu"; namespace="resilienceops"; version="1.3.0"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --target) target="${2:-}"; shift 2 ;;
@@ -43,13 +43,13 @@ temp_root="$(mktemp -d)"
 cleanup() { rm -rf -- "$temp_root"; }
 trap cleanup EXIT
 
-image="vajramesh/control-plane:$version"
+image="resilienceops/control-plane:$version"
 revision="$(git -C "$repo_root" rev-parse --short HEAD 2>/dev/null || printf local)"
 docker build --build-arg "SOURCE_REVISION=$revision" --tag "$image" "$repo_root"
 docker save --output "$temp_root/control-plane.tar" "$image"
-helm template vajramesh "$repo_root/infrastructure/helm/vajramesh-control-plane" \
+helm template resilienceops "$repo_root/infrastructure/helm/resilienceops-control-plane" \
   --namespace "$namespace" \
-  --set-string image.repository=vajramesh/control-plane \
+  --set-string image.repository=resilienceops/control-plane \
   --set-string "image.tag=$version" \
   --set-string image.pullPolicy=IfNotPresent > "$temp_root/release.yaml"
 cat > "$temp_root/namespace.yaml" <<EOF
@@ -58,14 +58,14 @@ kind: Namespace
 metadata:
   name: $namespace
   labels:
-    app.kubernetes.io/part-of: vajramesh
+    app.kubernetes.io/part-of: resilienceops
 EOF
 
-remote_dir="/tmp/vajramesh-deploy-$(date +%s)"
+remote_dir="/tmp/resilienceops-deploy-$(date +%s)"
 ssh "${ssh_options[@]}" "$destination" "install -d -m 0700 '$remote_dir'"
 scp "${ssh_options[@]}" "$temp_root/control-plane.tar" "$temp_root/release.yaml" "$temp_root/namespace.yaml" "$destination:$remote_dir/"
 ssh "${ssh_options[@]}" "$destination" \
-  "sudo k3s ctr images import '$remote_dir/control-plane.tar' && sudo k3s kubectl apply -f '$remote_dir/namespace.yaml' && sudo k3s kubectl apply -f '$remote_dir/release.yaml' && sudo k3s kubectl -n '$namespace' rollout status deployment/control-plane --timeout=180s && sudo k3s kubectl -n '$namespace' rollout status deployment/vajramesh-opa --timeout=180s && rm -f '$remote_dir/control-plane.tar' '$remote_dir/release.yaml' '$remote_dir/namespace.yaml' && rmdir '$remote_dir'"
+  "sudo k3s ctr images import '$remote_dir/control-plane.tar' && sudo k3s kubectl apply -f '$remote_dir/namespace.yaml' && sudo k3s kubectl apply -f '$remote_dir/release.yaml' && sudo k3s kubectl -n '$namespace' rollout status deployment/control-plane --timeout=180s && sudo k3s kubectl -n '$namespace' rollout status deployment/resilienceops-opa --timeout=180s && rm -f '$remote_dir/control-plane.tar' '$remote_dir/release.yaml' '$remote_dir/namespace.yaml' && rmdir '$remote_dir'"
 
-echo "VajraMesh $version deployed to $destination."
+echo "ResilienceOps $version deployed to $destination."
 echo "Use SSH plus a server-side kubectl port-forward to access the private service."

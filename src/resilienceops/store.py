@@ -157,7 +157,7 @@ def synchronized(method: Any) -> Any:
 
 
 class Store:
-    def __init__(self, database: str | Path = "data/vajramesh.db") -> None:
+    def __init__(self, database: str | Path = "data/resilienceops.db") -> None:
         self.database = str(database)
         self._lock = RLock()
         if self.database != ":memory:":

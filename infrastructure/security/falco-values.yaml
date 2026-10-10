@@ -48,21 +48,21 @@ falco:
     enabled: true
   http_output:
     enabled: true
-    url: http://falco-adapter.vajramesh-system.svc.cluster.local:8766/falco
+    url: http://falco-adapter.resilienceops-system.svc.cluster.local:8766/falco
 
 customRules:
-  vajrarange-rules.yaml: |-
-    - rule: VajraRange Sensitive File Read
-      desc: Detect reads of the VajraRange decoy credential used for the bounded runtime-security drill
+  resiliencerange-rules.yaml: |-
+    - rule: ResilienceRange Sensitive File Read
+      desc: Detect reads of the ResilienceRange decoy credential used for the bounded runtime-security drill
       condition: >
         container and
-        k8s.ns.name = "vajrarange" and
+        k8s.ns.name = "resiliencerange" and
         evt.type in (open, openat, openat2) and
         evt.is_open_read = true and
-        fd.name startswith "/var/run/vajrarange/decoy/"
+        fd.name startswith "/var/run/resiliencerange/decoy/"
       output: >
-        VajraRange decoy credential read
+        ResilienceRange decoy credential read
         (evt.num=%evt.num k8s.ns.name=%k8s.ns.name k8s.pod.name=%k8s.pod.name
         k8s.pod.uid=%k8s.pod.uid proc.name=%proc.name fd.name=%fd.name)
       priority: WARNING
-      tags: [vajramesh, vajrarange, credential-access]
+      tags: [resilienceops, resiliencerange, credential-access]

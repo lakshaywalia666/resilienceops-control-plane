@@ -1,5 +1,5 @@
 variable "region" {
-  description = "AWS region for the disposable VajraMesh node."
+  description = "AWS region for the disposable ResilienceOps node."
   type        = string
   default     = "ap-south-1"
 }

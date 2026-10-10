@@ -13,7 +13,7 @@ This creates a consistent online snapshot, copies it to the Dell, checks its SHA
 Backups and manifests are stored outside the repository:
 
 ```text
-%USERPROFILE%\.vajramesh\backups\control-plane
+%USERPROFILE%\.resilienceops\backups\control-plane
 ```
 
 The directory ACL grants access only to the current Windows user. Each `.db` file has a matching `.db.json` manifest.
@@ -30,6 +30,6 @@ The directory ACL grants access only to the current Windows user. Each `.db` fil
 
 ## Safety boundary
 
-Restore verification never writes to `/data/vajramesh.db` or the Kubernetes PVC. It creates a random file under the local temporary directory and removes only that validated path afterward.
+Restore verification never writes to `/data/resilienceops.db` or the Kubernetes PVC. It creates a random file under the local temporary directory and removes only that validated path afterward.
 
 Do not commit, upload, or email backup databases. A live recovery must be performed only during an approved maintenance window with the control-plane deployment stopped; that destructive workflow is intentionally not automated yet.

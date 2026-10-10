@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1040" viewBox="0 0 1200 1040" role="img" aria-labelledby="title desc">
-  <title id="title">Live VajraMesh Kubernetes workloads</title>
+  <title id="title">Live ResilienceOps Kubernetes workloads</title>
   <desc id="desc">All nineteen gateway workloads are running and ready with zero restarts.</desc>
   <defs><linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0f17"/><stop offset="1" stop-color="#101826"/></linearGradient></defs>
   <rect width="1200" height="1040" rx="24" fill="url(#bg2)"/>
@@ -23,13 +23,13 @@
     <g transform="translate(0,606)"><text x="60" fill="#c4b5fd">spire-server</text><text x="250" fill="#e5edf8">spire-server-0</text><text x="920" fill="#34d399">2/2</text><text x="1080" fill="#34d399">0</text></g>
     <g transform="translate(0,646)"><text x="60" fill="#c4b5fd">spire-system</text><text x="250" fill="#e5edf8">spire-agent</text><text x="920" fill="#34d399">1/1</text><text x="1080" fill="#34d399">0</text></g>
     <g transform="translate(0,686)"><text x="60" fill="#c4b5fd">spire-system</text><text x="250" fill="#e5edf8">spire-spiffe-csi-driver</text><text x="920" fill="#34d399">2/2</text><text x="1080" fill="#34d399">0</text></g>
-    <g transform="translate(0,726)"><text x="60" fill="#fbbf24">vajraedge</text><text x="250" fill="#e5edf8">cluster-heartbeat</text><text x="920" fill="#34d399">1/1</text><text x="1080" fill="#34d399">0</text></g>
-    <g transform="translate(0,766)"><text x="60" fill="#fbbf24">vajramesh-system</text><text x="250" fill="#e5edf8">control-plane 1.3.0</text><text x="920" fill="#34d399">1/1</text><text x="1080" fill="#34d399">0</text></g>
-    <g transform="translate(0,806)"><text x="60" fill="#fbbf24">vajramesh-system</text><text x="250" fill="#e5edf8">falco-adapter</text><text x="920" fill="#34d399">1/1</text><text x="1080" fill="#34d399">0</text></g>
-    <g transform="translate(0,846)"><text x="60" fill="#fbbf24">vajramesh-system</text><text x="250" fill="#e5edf8">otel-adapter</text><text x="920" fill="#34d399">1/1</text><text x="1080" fill="#34d399">0</text></g>
-    <g transform="translate(0,886)"><text x="60" fill="#fbbf24">vajramesh-system</text><text x="250" fill="#e5edf8">vajramesh-opa</text><text x="920" fill="#34d399">1/1</text><text x="1080" fill="#34d399">0</text></g>
-    <g transform="translate(0,926)"><text x="60" fill="#fb7185">vajrarange</text><text x="250" fill="#e5edf8">payment-service</text><text x="920" fill="#34d399">1/1</text><text x="1080" fill="#34d399">0</text></g>
-    <g transform="translate(0,966)"><text x="60" fill="#fb7185">vajrarange</text><text x="250" fill="#e5edf8">runtime-probe</text><text x="920" fill="#34d399">1/1</text><text x="1080" fill="#34d399">0</text></g>
+    <g transform="translate(0,726)"><text x="60" fill="#fbbf24">resilienceedge</text><text x="250" fill="#e5edf8">cluster-heartbeat</text><text x="920" fill="#34d399">1/1</text><text x="1080" fill="#34d399">0</text></g>
+    <g transform="translate(0,766)"><text x="60" fill="#fbbf24">resilienceops-system</text><text x="250" fill="#e5edf8">control-plane 1.3.0</text><text x="920" fill="#34d399">1/1</text><text x="1080" fill="#34d399">0</text></g>
+    <g transform="translate(0,806)"><text x="60" fill="#fbbf24">resilienceops-system</text><text x="250" fill="#e5edf8">falco-adapter</text><text x="920" fill="#34d399">1/1</text><text x="1080" fill="#34d399">0</text></g>
+    <g transform="translate(0,846)"><text x="60" fill="#fbbf24">resilienceops-system</text><text x="250" fill="#e5edf8">otel-adapter</text><text x="920" fill="#34d399">1/1</text><text x="1080" fill="#34d399">0</text></g>
+    <g transform="translate(0,886)"><text x="60" fill="#fbbf24">resilienceops-system</text><text x="250" fill="#e5edf8">resilienceops-opa</text><text x="920" fill="#34d399">1/1</text><text x="1080" fill="#34d399">0</text></g>
+    <g transform="translate(0,926)"><text x="60" fill="#fb7185">resiliencerange</text><text x="250" fill="#e5edf8">payment-service</text><text x="920" fill="#34d399">1/1</text><text x="1080" fill="#34d399">0</text></g>
+    <g transform="translate(0,966)"><text x="60" fill="#fb7185">resiliencerange</text><text x="250" fill="#e5edf8">runtime-probe</text><text x="920" fill="#34d399">1/1</text><text x="1080" fill="#34d399">0</text></g>
   </g>
   <rect x="56" y="985" width="1088" height="16" rx="8" fill="#0c2f28"/><text x="76" y="998" fill="#6ee7b7" font-family="Inter,Segoe UI,sans-serif" font-weight="600" font-size="12">19 / 19 workloads ready · 0 restarts</text>
 </svg>

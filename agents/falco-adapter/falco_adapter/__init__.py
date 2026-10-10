@@ -1,1 +1,1 @@
-"""Focused Falco-to-VajraMesh runtime evidence adapter."""
+"""Focused Falco-to-ResilienceOps runtime evidence adapter."""

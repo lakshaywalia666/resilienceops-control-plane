@@ -19,7 +19,7 @@ The first M1 increment proved the canonical event semantics with a direct custom
 
 ## Consequences
 
-- Workloads no longer depend on the VajraMesh event API.
+- Workloads no longer depend on the ResilienceOps event API.
 - The initial Collector increment produced three trace events and two measured metric events correlated by one trace ID. ADR-0005 subsequently moved SLO classification out of the workload.
 - The Collector can retry transient failures without duplicating evidence.
 - The added Collector and adapter currently consume about 54 MiB combined on the gateway.

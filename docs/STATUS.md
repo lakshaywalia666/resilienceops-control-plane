@@ -10,12 +10,12 @@ Updated: 2026-08-06
 - Secrets encryption enabled; embedded SQLite and Flannel
 - Traefik and ServiceLB intentionally disabled
 - CoreDNS, local-path provisioner, and metrics-server healthy
-- Application namespaces `vajramesh-system`, `observability`, and `vajrarange` quota-limited and default-deny
+- Application namespaces `resilienceops-system`, `observability`, and `resiliencerange` quota-limited and default-deny
 - Dedicated quota-limited `spire-server`, `spire-system`, and `falco` namespaces; host sensors isolated from application policy
 
 ## Live application
 
-- `vajramesh/control-plane:1.3.0`
+- `resilienceops/control-plane:1.3.0`
 - One restricted, non-root replica
 - Remediation policy evaluated by digest-pinned OPA `1.17.0`; adapter errors deny requests
 - 100m CPU / 128 MiB request; 500m CPU / 256 MiB limit
@@ -28,10 +28,10 @@ Updated: 2026-08-06
 
 ## Live instrumented workload
 
-- `vajramesh/payment-service:0.5.0` in the isolated `vajrarange` namespace
+- `resilienceops/payment-service:0.5.0` in the isolated `resiliencerange` namespace
 - OpenTelemetry Python SDK `1.44.0` with nested checkout, deployment, database, and SLO spans
 - Standard OTLP/HTTP exports traces and metrics to an OpenTelemetry Collector
-- Digest-pinned Collector `0.158.0` batches into `vajramesh/otel-adapter:0.3.0`
+- Digest-pinned Collector `0.158.0` batches into `resilienceops/otel-adapter:0.3.0`
 - A pure evaluator compares raw checkout measurements with fixed lab objectives
 - Healthy checkout verification produces zero incidents
 - Controlled bad-release verification produces two tagged span events and two evaluator-generated metric events on one trace
@@ -50,9 +50,9 @@ Updated: 2026-08-06
 
 - Hardened SPIRE chart `0.30.0` and CRD chart `0.6.0`; rendered runtime images are digest-pinned
 - SPIRE server `1.15.2`, one agent, and the SPIFFE CSI driver issue identities only in explicitly labeled namespaces
-- Payment `/identity` verifies `spiffe://vajramesh.local/ns/vajrarange/sa/payment-service` and exposes no credential material
+- Payment `/identity` verifies `spiffe://resilienceops.local/ns/resiliencerange/sa/payment-service` and exposes no credential material
 - Falco `0.44.1` uses the modern eBPF driver with bounded capabilities and one custom decoy-file rule
-- `vajramesh/falco-adapter:0.2.0` has read-only `get pod` permission in `vajrarange`
+- `resilienceops/falco-adapter:0.2.0` has read-only `get pod` permission in `resiliencerange`
 - Adapter verifies the immutable pod UID and derives identity from the Kubernetes service account before ingestion
 - Repeated Falco delivery is idempotent; a Kubernetes-verified identity contributes a bounded ranking bonus
 - Controlled decoy read created incident `inc_0831ca2e3a25` with `runtime-probe` ranked first at `0.99`
@@ -80,7 +80,7 @@ Updated: 2026-08-06
 - A two-hop gateway-loss query identified four affected services and the checkout journey
 - A bounded payment outage reached zero ready replicas and zero ready service endpoints, then restored the original ready replica through guaranteed cleanup
 - Evaluation `eval_044e63f318a9` recorded identical predicted and observed sets containing only the checkout journey, with accuracy, precision, recall, and F1 all equal to `1.0`
-- The quota-limited `vajraedge` namespace represents `edge-lab` on the same physical gateway; it is explicitly not hardware or site redundancy
+- The quota-limited `resilienceedge` namespace represents `edge-lab` on the same physical gateway; it is explicitly not hardware or site redundancy
 - Its digest-pinned heartbeat has no service-account token or public ingress, requests 5m CPU / 16 MiB, and measured about 1m CPU / 15 MiB
 - Evaluation `eval_731eab2f23f0` recorded identical predicted and observed edge-heartbeat and edge-checkout impact, with accuracy, precision, recall, and F1 all equal to `1.0`
 - The shared experiment helper also repeated the payment outage as `eval_dec4726c9210`, proving both workloads restore to one ready replica

@@ -6,9 +6,9 @@ from datetime import datetime, timezone
 from typing import Any, Protocol
 
 
-RULE = "VajraRange Sensitive File Read"
-TARGET_NAMESPACE = "vajrarange"
-TRUST_DOMAIN = "vajramesh.local"
+RULE = "ResilienceRange Sensitive File Read"
+TARGET_NAMESPACE = "resiliencerange"
+TRUST_DOMAIN = "resilienceops.local"
 
 
 class AlertRejected(ValueError):
@@ -54,7 +54,7 @@ def canonical_event(alert: dict[str, Any], resolver: PodResolver) -> dict[str, A
     pod_name = _field(fields, "k8s.pod.name")
     pod_uid = _field(fields, "k8s.pod.uid")
     if namespace != TARGET_NAMESPACE:
-        raise AlertRejected("Falco alert is outside VajraRange")
+        raise AlertRejected("Falco alert is outside ResilienceRange")
     if not pod_name or not pod_uid:
         raise AlertRejected("Falco alert is missing pod identity fields")
 

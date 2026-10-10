@@ -10,7 +10,7 @@ The control plane persists incidents, evidence, remediations, and audit records 
 ## Decision
 
 - Use SQLite's online backup API while the control plane remains available.
-- Copy snapshots from the pod into `%USERPROFILE%\.vajramesh\backups\control-plane`, outside the repository and cluster disk.
+- Copy snapshots from the pod into `%USERPROFILE%\.resilienceops\backups\control-plane`, outside the repository and cluster disk.
 - Restrict the local backup directory ACL to the current Windows user.
 - Write a JSON manifest containing the source, size, SQLite table counts, and SHA-256 digest.
 - Verify the manifest digest before every restore test.

@@ -24,7 +24,7 @@ from .retrieval import RunbookIndex
 from .store import Store
 
 
-class VajraMeshService:
+class ResilienceOpsService:
     def __init__(
         self,
         store: Store,
@@ -47,7 +47,7 @@ class VajraMeshService:
         golden_statuses = Counter(item["status"] for item in golden_path)
         latest = evaluations[-1] if evaluations else None
         return {
-            "service": "vajramesh",
+            "service": "resilienceops",
             "version": __version__,
             "mode": "local-first",
             "generated_at": datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
@@ -459,7 +459,7 @@ class VajraMeshService:
             {
                 "agent": "remediation-agent",
                 "requested_action": "gitops_rollback",
-                "target": f"vajrarange/{top['candidate']}",
+                "target": f"resiliencerange/{top['candidate']}",
                 "target_revision": "last-known-good",
                 "evidence": top["evidence"],
                 "confidence": top["score"],
@@ -477,7 +477,7 @@ class VajraMeshService:
 def demo_events(correlation_key: str) -> list[dict[str, Any]]:
     common = {
         "cluster": "development-cluster",
-        "namespace": "vajrarange",
+        "namespace": "resiliencerange",
         "attributes": {"correlation_key": correlation_key},
     }
     return [
@@ -487,7 +487,7 @@ def demo_events(correlation_key: str) -> list[dict[str, Any]]:
             "service": "ai-recommendation-service",
             "event_type": "runtime.unexpected_process",
             "source": "ebpf-sensor",
-            "workload_identity": "spiffe://vajramesh.local/ns/vajrarange/sa/ai-recommendation-service",
+            "workload_identity": "spiffe://resilienceops.local/ns/resiliencerange/sa/ai-recommendation-service",
         },
         {
             **common,

@@ -19,7 +19,7 @@ apt-get install -y --no-install-recommends \
   socat
 
 systemctl enable --now iscsid
-install -d -o lw -g lw -m 0750 /opt/vajramesh
-install -d -o lw -g lw -m 0750 /var/lib/vajramesh
+install -d -o lw -g lw -m 0750 /opt/resilienceops
+install -d -o lw -g lw -m 0750 /var/lib/resilienceops
 
 echo "gateway prerequisites installed"

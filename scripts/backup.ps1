@@ -6,8 +6,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-$Kubeconfig = Join-Path $env:USERPROFILE '.vajramesh\kubeconfigs\gateway.yaml'
-$BackupRoot = Join-Path $env:USERPROFILE '.vajramesh\backups\control-plane'
+$Kubeconfig = Join-Path $env:USERPROFILE '.resilienceops\kubeconfigs\gateway.yaml'
+$BackupRoot = Join-Path $env:USERPROFILE '.resilienceops\backups\control-plane'
 $VirtualEnvPython = Join-Path $ProjectRoot '.venv\Scripts\python.exe'
 $PythonCommand = if (Test-Path -LiteralPath $VirtualEnvPython) {
     $VirtualEnvPython
@@ -18,7 +18,7 @@ $PythonCommand = if (Test-Path -LiteralPath $VirtualEnvPython) {
 } else {
     $null
 }
-$Namespace = 'vajramesh-system'
+$Namespace = 'resilienceops-system'
 $RemoteBackup = $null
 
 if (-not (Test-Path -LiteralPath $Kubeconfig)) {
@@ -37,7 +37,7 @@ function Initialize-BackupRoot {
 
 function Get-ControlPlanePod {
     $PodJson = & kubectl --kubeconfig $Kubeconfig -n $Namespace get pod `
-        -l app.kubernetes.io/name=vajramesh-control-plane -o json
+        -l app.kubernetes.io/name=resilienceops-control-plane -o json
     if ($LASTEXITCODE -ne 0) {
         throw 'Unable to resolve the control-plane pod.'
     }
@@ -59,13 +59,13 @@ function Get-ControlPlanePod {
 function New-ControlPlaneBackup {
     Initialize-BackupRoot
     $Timestamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ')
-    $FileName = "vajramesh-control-plane-${Timestamp}.db"
+    $FileName = "resilienceops-control-plane-${Timestamp}.db"
     $LocalBackup = Join-Path $BackupRoot $FileName
     $RemoteBackup = "/tmp/${FileName}"
     $Pod = Get-ControlPlanePod
     try {
         $Summary = & kubectl --kubeconfig $Kubeconfig -n $Namespace exec $Pod -- `
-            python -m vajramesh --database /data/vajramesh.db backup --output $RemoteBackup
+            python -m resilienceops --database /data/resilienceops.db backup --output $RemoteBackup
         if ($LASTEXITCODE -ne 0) {
             throw 'The in-pod SQLite backup failed.'
         }
@@ -83,14 +83,14 @@ function New-ControlPlaneBackup {
             Pop-Location
         }
     } finally {
-        if ($RemoteBackup -and $RemoteBackup.StartsWith('/tmp/vajramesh-control-plane-')) {
+        if ($RemoteBackup -and $RemoteBackup.StartsWith('/tmp/resilienceops-control-plane-')) {
             & kubectl --kubeconfig $Kubeconfig -n $Namespace exec $Pod -- rm -f -- $RemoteBackup | Out-Null
         }
     }
     $Hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $LocalBackup).Hash.ToLowerInvariant()
     $Manifest = [ordered]@{
         createdAt = [DateTime]::UtcNow.ToString('o')
-        source = "${Namespace}/${Pod}:/data/vajramesh.db"
+        source = "${Namespace}/${Pod}:/data/resilienceops.db"
         file = $FileName
         bytes = (Get-Item -LiteralPath $LocalBackup).Length
         sha256 = $Hash
@@ -122,10 +122,10 @@ function Test-ControlPlaneBackup {
     if ($ActualHash -ne $Manifest.sha256) {
         throw 'Backup SHA-256 does not match its manifest.'
     }
-    $RestorePath = Join-Path $env:TEMP "vajramesh-restore-$([Guid]::NewGuid().ToString('N')).db"
+    $RestorePath = Join-Path $env:TEMP "resilienceops-restore-$([Guid]::NewGuid().ToString('N')).db"
     try {
         $env:PYTHONPATH = Join-Path $ProjectRoot 'src'
-        & $PythonCommand -m vajramesh verify-backup --backup $ResolvedBackup --restore-target $RestorePath
+        & $PythonCommand -m resilienceops verify-backup --backup $ResolvedBackup --restore-target $RestorePath
         if ($LASTEXITCODE -ne 0) {
             throw 'Backup restore verification failed.'
         }

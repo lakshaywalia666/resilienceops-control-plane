@@ -2,7 +2,7 @@
 
 ## Security boundary
 
-Argo CD receives one repository-scoped, read-only SSH deploy key. The private key belongs under `%USERPROFILE%\.vajramesh\credentials`, is never committed, and is copied only into the `argocd/repo-vajramesh` Kubernetes Secret. No GitHub personal access token is required.
+Argo CD receives one repository-scoped, read-only SSH deploy key. The private key belongs under `%USERPROFILE%\.resilienceops\credentials`, is never committed, and is copied only into the `argocd/repo-resilienceops` Kubernetes Secret. No GitHub personal access token is required.
 
 ## Install and register
 

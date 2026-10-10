@@ -37,7 +37,7 @@ jobs:
       - name: Run cited-assistance release gate
         env:
           PYTHONPATH: ${{ github.workspace }}/src
-        run: python -m vajramesh evaluate-retrieval
+        run: python -m resilienceops evaluate-retrieval
 
       - name: Install telemetry test dependencies
         run: >-
@@ -106,7 +106,7 @@ jobs:
             https://openpolicyagent.org/downloads/v1.17.0/opa_linux_amd64_static
           echo "e83da46804832578e9d9e1733dffbe4d3b5f8cc9c26eb124da9ceea4abfe189f  /tmp/opa" | sha256sum --check
           chmod 0755 /tmp/opa
-          /tmp/opa check --strict infrastructure/helm/vajramesh-control-plane/policies/remediation.rego
+          /tmp/opa check --strict infrastructure/helm/resilienceops-control-plane/policies/remediation.rego
 
       - name: Validate Helm chart
         run: |
@@ -115,10 +115,10 @@ jobs:
             https://get.helm.sh/helm-v4.2.0-linux-amd64.tar.gz
           echo "97dbeb971be4ac4b27e3839976d9564c0fb35c6f3b1da89dd1e292d236af4096  /tmp/helm.tar.gz" | sha256sum --check
           tar --extract --gzip --file /tmp/helm.tar.gz --directory /tmp
-          /tmp/linux-amd64/helm lint infrastructure/helm/vajramesh-control-plane
-          /tmp/linux-amd64/helm template vajramesh-control-plane \
-            infrastructure/helm/vajramesh-control-plane \
-            --namespace vajramesh-system >/tmp/vajramesh-control-plane.yaml
+          /tmp/linux-amd64/helm lint infrastructure/helm/resilienceops-control-plane
+          /tmp/linux-amd64/helm template resilienceops-control-plane \
+            infrastructure/helm/resilienceops-control-plane \
+            --namespace resilienceops-system >/tmp/resilienceops-control-plane.yaml
 
       - name: Validate pinned security charts
         run: |

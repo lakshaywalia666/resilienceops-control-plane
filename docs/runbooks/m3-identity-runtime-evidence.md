@@ -2,7 +2,7 @@
 
 ## Scope
 
-This runbook deploys SPIRE, one Falco rule, the verification adapter, and a fake credential probe on the gateway. The exercise is confined to `vajrarange`; the decoy value is not a credential.
+This runbook deploys SPIRE, one Falco rule, the verification adapter, and a fake credential probe on the gateway. The exercise is confined to `resiliencerange`; the decoy value is not a credential.
 
 Pinned inputs:
 
@@ -15,7 +15,7 @@ Chart versions and rendered container digests are recorded in `infrastructure/se
 
 ## Preconditions
 
-1. Gateway kubeconfig exists at `%USERPROFILE%\.vajramesh\kubeconfigs\gateway.yaml`.
+1. Gateway kubeconfig exists at `%USERPROFILE%\.resilienceops\kubeconfigs\gateway.yaml`.
 2. The three locally built images are loaded into K3s:
 
    ```powershell
@@ -31,8 +31,8 @@ Chart versions and rendered container digests are recorded in `infrastructure/se
 Apply the namespace budgets first, then SPIRE CRDs, SPIRE, the application workloads, and finally Falco. This ensures CSI exists before the identity-enabled pods are rolled out and the Falco receiver exists before HTTP output starts.
 
 ```powershell
-$kubeconfig = Join-Path $env:USERPROFILE '.vajramesh\kubeconfigs\gateway.yaml'
-$helm = Join-Path $env:USERPROFILE '.vajramesh\tools\helm\4.2.0\windows-amd64\helm.exe'
+$kubeconfig = Join-Path $env:USERPROFILE '.resilienceops\kubeconfigs\gateway.yaml'
+$helm = Join-Path $env:USERPROFILE '.resilienceops\tools\helm\4.2.0\windows-amd64\helm.exe'
 
 kubectl --kubeconfig $kubeconfig apply -f infrastructure/kubernetes/base/namespaces.yaml
 & $helm template spire-crds spiffe/spire-crds --version 0.6.0 --namespace spire-server |
@@ -61,7 +61,7 @@ Port-forward the payment service and request `/identity`. The response must be H
 
 ```json
 {
-  "identity": "spiffe://vajramesh.local/ns/vajrarange/sa/payment-service",
+  "identity": "spiffe://resilienceops.local/ns/resiliencerange/sa/payment-service",
   "verified": true,
   "credential_exposed": false
 }
@@ -79,17 +79,17 @@ kubectl --kubeconfig $kubeconfig logs -n spire-system daemonset/spire-agent -c s
 Record the current incidents, then perform exactly one read of the decoy file:
 
 ```powershell
-$probe = kubectl --kubeconfig $kubeconfig get pod -n vajrarange `
+$probe = kubectl --kubeconfig $kubeconfig get pod -n resiliencerange `
   -l app.kubernetes.io/name=runtime-probe -o jsonpath='{.items[0].metadata.name}'
-kubectl --kubeconfig $kubeconfig exec -n vajrarange $probe -- `
-  cat /var/run/vajrarange/decoy/credential
+kubectl --kubeconfig $kubeconfig exec -n resiliencerange $probe -- `
+  cat /var/run/resiliencerange/decoy/credential
 ```
 
-The printed value must begin with `VAJRAMESH_DECOY`. Within several seconds, the control plane should contain a new high-severity incident whose event has:
+The printed value must begin with `RESILIENCEOPS_DECOY`. Within several seconds, the control plane should contain a new high-severity incident whose event has:
 
 - `source: falco`
 - `event_type: security.secret_access`
-- `workload_identity: spiffe://vajramesh.local/ns/vajrarange/sa/runtime-probe`
+- `workload_identity: spiffe://resilienceops.local/ns/resiliencerange/sa/runtime-probe`
 - `attributes.identity_verified: true`
 - `attributes.identity_verifier: kubernetes-api`
 - a top-cause score of `0.99`
@@ -105,8 +105,8 @@ kubectl --kubeconfig $kubeconfig apply -f infrastructure/argocd/projects
 kubectl --kubeconfig $kubeconfig apply -f infrastructure/argocd/applications
 ```
 
-Sync in this order: `vajramesh-workloads`, `spire-crds`, `spire`, `falco`, then
-`vajramesh-control-plane`. Confirm each application is `Synced` and `Healthy`
+Sync in this order: `resilienceops-workloads`, `spire-crds`, `spire`, `falco`, then
+`resilienceops-control-plane`. Confirm each application is `Synced` and `Healthy`
 before continuing.
 
 ## Rollback

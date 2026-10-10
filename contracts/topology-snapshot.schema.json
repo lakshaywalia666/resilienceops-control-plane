@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://vajramesh.dev/contracts/topology-snapshot.schema.json",
-  "title": "VajraMesh topology observation",
+  "$id": "https://resilienceops.dev/contracts/topology-snapshot.schema.json",
+  "title": "ResilienceOps topology observation",
   "type": "object",
   "additionalProperties": false,
   "properties": {

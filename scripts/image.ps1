@@ -7,10 +7,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $Image = switch ($Command) {
-    'BuildAndLoadPayment' { 'vajramesh/payment-service:0.5.0' }
-    'BuildAndLoadAdapter' { 'vajramesh/otel-adapter:0.3.0' }
-    'BuildAndLoadFalcoAdapter' { 'vajramesh/falco-adapter:0.2.0' }
-    default { 'vajramesh/control-plane:1.3.0' }
+    'BuildAndLoadPayment' { 'resilienceops/payment-service:0.5.0' }
+    'BuildAndLoadAdapter' { 'resilienceops/otel-adapter:0.3.0' }
+    'BuildAndLoadFalcoAdapter' { 'resilienceops/falco-adapter:0.2.0' }
+    default { 'resilienceops/control-plane:1.3.0' }
 }
 $BuildContext = switch ($Command) {
     'BuildAndLoadPayment' { Join-Path $ProjectRoot 'range\applications\payment-service' }
@@ -21,8 +21,8 @@ $BuildContext = switch ($Command) {
 $SafeName = $Image.Replace('/', '-').Replace(':', '-')
 $HostAddress = '192.168.1.18'
 $Target = "lw@${HostAddress}"
-$KeyPath = Join-Path $env:USERPROFILE '.ssh\vajramesh_gateway_ed25519'
-$CredentialFile = Join-Path $env:USERPROFILE '.vajramesh\secrets\gateway-lw-password.clixml'
+$KeyPath = Join-Path $env:USERPROFILE '.ssh\resilienceops_gateway_ed25519'
+$CredentialFile = Join-Path $env:USERPROFILE '.resilienceops\secrets\gateway-lw-password.clixml'
 $Archive = Join-Path $env:TEMP "${SafeName}.tar"
 $RemoteArchive = "/home/lw/${SafeName}.tar"
 $SshOptions = @('-i', $KeyPath, '-o', 'IdentitiesOnly=yes', '-o', 'PasswordAuthentication=no', '-o', 'StrictHostKeyChecking=yes')

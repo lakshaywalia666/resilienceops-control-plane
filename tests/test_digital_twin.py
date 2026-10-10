@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vajramesh.service import VajraMeshService
-from vajramesh.store import Store
+from resilienceops.service import ResilienceOpsService
+from resilienceops.store import Store
 
 
 OBSERVED_AT = "2026-08-06T08:00:00Z"
@@ -20,19 +20,19 @@ def topology_observation() -> dict:
             "observed_at": OBSERVED_AT,
         },
         {
-            "node_id": "datastore:vajrarange:postgresql",
+            "node_id": "datastore:resiliencerange:postgresql",
             "kind": "datastore",
             "name": "postgresql",
             "cluster": "gateway-lab",
-            "namespace": "vajrarange",
+            "namespace": "resiliencerange",
             "observed_at": OBSERVED_AT,
         },
         {
-            "node_id": "service:vajrarange:payment-service",
+            "node_id": "service:resiliencerange:payment-service",
             "kind": "service",
             "name": "payment-service",
             "cluster": "gateway-lab",
-            "namespace": "vajrarange",
+            "namespace": "resiliencerange",
             "observed_at": OBSERVED_AT,
             "attributes": {"journey": "checkout"},
         },
@@ -45,28 +45,28 @@ def topology_observation() -> dict:
     ]
     edges = [
         {
-            "source": "service:vajrarange:payment-service",
-            "target": "datastore:vajrarange:postgresql",
+            "source": "service:resiliencerange:payment-service",
+            "target": "datastore:resiliencerange:postgresql",
             "relationship": "depends_on",
             "impact_direction": "target_to_source",
             "observed_at": OBSERVED_AT,
         },
         {
             "source": "journey:checkout",
-            "target": "service:vajrarange:payment-service",
+            "target": "service:resiliencerange:payment-service",
             "relationship": "depends_on",
             "impact_direction": "target_to_source",
             "observed_at": OBSERVED_AT,
         },
         {
-            "source": "service:vajrarange:payment-service",
+            "source": "service:resiliencerange:payment-service",
             "target": "cluster:gateway-lab",
             "relationship": "deployed_to",
             "impact_direction": "target_to_source",
             "observed_at": OBSERVED_AT,
         },
         {
-            "source": "service:vajrarange:payment-service",
+            "source": "service:resiliencerange:payment-service",
             "target": "cluster:gateway-lab",
             "relationship": "emits_to",
             "impact_direction": "none",
@@ -88,11 +88,11 @@ def multicluster_observation() -> dict:
                 "observed_at": OBSERVED_AT,
             },
             {
-                "node_id": "service:vajraedge:cluster-heartbeat",
+                "node_id": "service:resilienceedge:cluster-heartbeat",
                 "kind": "service",
                 "name": "cluster-heartbeat",
                 "cluster": "edge-lab",
-                "namespace": "vajraedge",
+                "namespace": "resilienceedge",
                 "observed_at": OBSERVED_AT,
             },
             {
@@ -114,7 +114,7 @@ def multicluster_observation() -> dict:
                 "observed_at": OBSERVED_AT,
             },
             {
-                "source": "service:vajraedge:cluster-heartbeat",
+                "source": "service:resilienceedge:cluster-heartbeat",
                 "target": "cluster:edge-lab",
                 "relationship": "deployed_to",
                 "impact_direction": "target_to_source",
@@ -122,7 +122,7 @@ def multicluster_observation() -> dict:
             },
             {
                 "source": "journey:edge-checkout",
-                "target": "service:vajraedge:cluster-heartbeat",
+                "target": "service:resilienceedge:cluster-heartbeat",
                 "relationship": "depends_on",
                 "impact_direction": "target_to_source",
                 "observed_at": OBSERVED_AT,
@@ -135,7 +135,7 @@ def multicluster_observation() -> dict:
 class DigitalTwinTest(unittest.TestCase):
     def setUp(self) -> None:
         self.store = Store(":memory:")
-        self.service = VajraMeshService(self.store)
+        self.service = ResilienceOpsService(self.store)
 
     def tearDown(self) -> None:
         self.store.close()
@@ -172,13 +172,13 @@ class DigitalTwinTest(unittest.TestCase):
     def test_blast_radius_is_directional_cycle_safe_and_depth_bounded(self) -> None:
         self.service.ingest_topology(topology_observation())
 
-        database = self.service.blast_radius("datastore:vajrarange:postgresql")
+        database = self.service.blast_radius("datastore:resiliencerange:postgresql")
         self.assertEqual(2, database["affected_count"])
         self.assertEqual({"customer_journey": 1, "service": 1}, database["affected_by_kind"])
         self.assertEqual(
             [
-                "datastore:vajrarange:postgresql",
-                "service:vajrarange:payment-service",
+                "datastore:resiliencerange:postgresql",
+                "service:resiliencerange:payment-service",
                 "journey:checkout",
             ],
             database["affected"][1]["path"],
@@ -186,9 +186,9 @@ class DigitalTwinTest(unittest.TestCase):
 
         cluster = self.service.blast_radius("cluster:gateway-lab", max_depth=1)
         self.assertEqual(1, cluster["affected_count"])
-        self.assertEqual("service:vajrarange:payment-service", cluster["affected"][0]["node"]["node_id"])
+        self.assertEqual("service:resiliencerange:payment-service", cluster["affected"][0]["node"]["node_id"])
         self.assertEqual(0, self.service.blast_radius("journey:checkout")["affected_count"])
-        payment = self.service.blast_radius("service:vajrarange:payment-service")
+        payment = self.service.blast_radius("service:resiliencerange:payment-service")
         self.assertEqual(["journey:checkout"], [item["node"]["node_id"] for item in payment["affected"]])
 
     def test_perfect_blast_radius_evaluation_is_persisted_and_audited(self) -> None:
@@ -197,7 +197,7 @@ class DigitalTwinTest(unittest.TestCase):
         evaluation = self.service.evaluate_blast_radius(
             {
                 "scenario": "payment_outage",
-                "root_node_id": "service:vajrarange:payment-service",
+                "root_node_id": "service:resiliencerange:payment-service",
                 "max_depth": 2,
                 "observed_affected": ["journey:checkout"],
                 "observed_at": "2026-08-06T08:05:00Z",
@@ -222,9 +222,9 @@ class DigitalTwinTest(unittest.TestCase):
         evaluation = self.service.evaluate_blast_radius(
             {
                 "scenario": "database_outage",
-                "root_node_id": "datastore:vajrarange:postgresql",
+                "root_node_id": "datastore:resiliencerange:postgresql",
                 "max_depth": 2,
-                "observed_affected": ["service:vajrarange:payment-service"],
+                "observed_affected": ["service:resiliencerange:payment-service"],
                 "observed_at": "2026-08-06T08:05:00Z",
             }
         )
@@ -239,7 +239,7 @@ class DigitalTwinTest(unittest.TestCase):
             self.service.evaluate_blast_radius(
                 {
                     "scenario": "invalid_observation",
-                    "root_node_id": "service:vajrarange:payment-service",
+                    "root_node_id": "service:resiliencerange:payment-service",
                     "max_depth": 2,
                     "observed_affected": ["service:missing"],
                     "observed_at": "2026-08-06T08:06:00Z",
@@ -253,14 +253,14 @@ class DigitalTwinTest(unittest.TestCase):
         edge_cluster = self.service.blast_radius("cluster:edge-lab", max_depth=2)
         self.assertEqual(
             [
-                "service:vajraedge:cluster-heartbeat",
+                "service:resilienceedge:cluster-heartbeat",
                 "journey:edge-checkout",
             ],
             [item["node"]["node_id"] for item in edge_cluster["affected"]],
         )
         gateway = self.service.blast_radius("cluster:gateway-lab", max_depth=2)
         self.assertNotIn(
-            "service:vajraedge:cluster-heartbeat",
+            "service:resilienceedge:cluster-heartbeat",
             [item["node"]["node_id"] for item in gateway["affected"]],
         )
 
@@ -270,7 +270,7 @@ class DigitalTwinTest(unittest.TestCase):
                 "root_node_id": "cluster:edge-lab",
                 "max_depth": 2,
                 "observed_affected": [
-                    "service:vajraedge:cluster-heartbeat",
+                    "service:resilienceedge:cluster-heartbeat",
                     "journey:edge-checkout",
                 ],
                 "observed_at": "2026-08-06T08:05:00Z",
@@ -288,12 +288,12 @@ class DigitalTwinTest(unittest.TestCase):
             backup = Path(directory) / "backup.db"
             restore = Path(directory) / "restore.db"
             self.store = Store(source)
-            self.service = VajraMeshService(self.store)
+            self.service = ResilienceOpsService(self.store)
             self.service.ingest_topology(topology_observation())
             self.service.evaluate_blast_radius(
                 {
                     "scenario": "payment_outage",
-                    "root_node_id": "service:vajrarange:payment-service",
+                    "root_node_id": "service:resiliencerange:payment-service",
                     "max_depth": 2,
                     "observed_affected": ["journey:checkout"],
                     "observed_at": "2026-08-06T08:05:00Z",
@@ -305,7 +305,7 @@ class DigitalTwinTest(unittest.TestCase):
             self.assertTrue(verified["equivalent"])
             self.store.close()
             self.store = Store(":memory:")
-            self.service = VajraMeshService(self.store)
+            self.service = ResilienceOpsService(self.store)
 
     def test_unknown_edge_endpoint_rolls_back_the_whole_observation(self) -> None:
         invalid = topology_observation()
@@ -329,7 +329,7 @@ class DigitalTwinTest(unittest.TestCase):
         control_plane = next(
             node
             for node in self.store.topology()["nodes"]
-            if node["node_id"] == "service:vajrarange:payment-service"
+            if node["node_id"] == "service:resiliencerange:payment-service"
         )
         self.assertEqual(1, result["nodes"]["stale"])
         self.assertEqual({"version": "current"}, control_plane["attributes"])

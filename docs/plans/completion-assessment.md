@@ -1,4 +1,4 @@
-# VajraMesh completion assessment
+# ResilienceOps completion assessment
 
 Updated: 2026-08-06
 
@@ -12,7 +12,7 @@ number of installed tools.
   suite and a real PostgreSQL dependency remain on demand.
 - M2 local GitOps and policy: complete for the single-cluster lab.
 - M3 identity, runtime, and supply chain: complete for all first-party images
-  and the focused VajraRange scenario.
+  and the focused ResilienceRange scenario.
 - M4 multi-cluster digital twin: local exit achieved. Persisted topology,
   temporal observations, deterministic blast-radius queries, and scored
   failures across two logical cluster identities are live. Automatic discovery

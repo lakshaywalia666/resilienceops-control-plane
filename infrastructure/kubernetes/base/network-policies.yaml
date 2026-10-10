@@ -2,7 +2,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny
-  namespace: vajramesh-system
+  namespace: resilienceops-system
 spec:
   podSelector: {}
   policyTypes:
@@ -13,7 +13,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-cluster-dns
-  namespace: vajramesh-system
+  namespace: resilienceops-system
 spec:
   podSelector: {}
   policyTypes:
@@ -36,7 +36,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny
-  namespace: vajraedge
+  namespace: resilienceedge
 spec:
   podSelector: {}
   policyTypes:
@@ -47,7 +47,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-cluster-dns
-  namespace: vajraedge
+  namespace: resilienceedge
 spec:
   podSelector: {}
   policyTypes:
@@ -70,7 +70,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny
-  namespace: vajrarange
+  namespace: resiliencerange
 spec:
   podSelector: {}
   policyTypes:
@@ -81,7 +81,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-cluster-dns
-  namespace: vajrarange
+  namespace: resiliencerange
 spec:
   podSelector: {}
   policyTypes:

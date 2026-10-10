@@ -5,11 +5,11 @@ metadata:
   name: control-plane-ingress
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "vajramesh.controlPlaneLabels" . | nindent 4 }}
+    {{- include "resilienceops.controlPlaneLabels" . | nindent 4 }}
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: vajramesh-control-plane
+      app.kubernetes.io/name: resilienceops-control-plane
   policyTypes:
     - Ingress
   ingress:
@@ -27,18 +27,18 @@ metadata:
   name: control-plane-to-opa
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "vajramesh.controlPlaneLabels" . | nindent 4 }}
+    {{- include "resilienceops.controlPlaneLabels" . | nindent 4 }}
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: vajramesh-control-plane
+      app.kubernetes.io/name: resilienceops-control-plane
   policyTypes:
     - Egress
   egress:
     - to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: vajramesh-opa
+              app.kubernetes.io/name: resilienceops-opa
       ports:
         - protocol: TCP
           port: 8181
@@ -49,18 +49,18 @@ metadata:
   name: opa-from-control-plane
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "vajramesh.opaLabels" . | nindent 4 }}
+    {{- include "resilienceops.opaLabels" . | nindent 4 }}
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: vajramesh-opa
+      app.kubernetes.io/name: resilienceops-opa
   policyTypes:
     - Ingress
   ingress:
     - from:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: vajramesh-control-plane
+              app.kubernetes.io/name: resilienceops-control-plane
       ports:
         - protocol: TCP
           port: 8181

@@ -1,0 +1,3 @@
+"""ResilienceOps policy-gated control-plane package."""
+
+__version__ = "1.3.0"

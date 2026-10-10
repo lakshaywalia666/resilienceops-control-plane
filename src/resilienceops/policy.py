@@ -74,5 +74,5 @@ class OpaPolicyAdapter:
 
 
 def policy_from_environment() -> PolicyEvaluator:
-    endpoint = os.getenv("VAJRAMESH_OPA_URL", "").strip()
+    endpoint = os.getenv("RESILIENCEOPS_OPA_URL", "").strip()
     return OpaPolicyAdapter(endpoint) if endpoint else PolicyEngine()

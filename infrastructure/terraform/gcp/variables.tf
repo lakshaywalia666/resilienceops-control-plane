@@ -21,7 +21,7 @@ variable "machine_type" {
 
 variable "ssh_user" {
   type    = string
-  default = "vajramesh"
+  default = "resilienceops"
   validation {
     condition     = can(regex("^[a-z_][a-z0-9_-]{0,31}$", var.ssh_user))
     error_message = "ssh_user must be a safe Linux account name."

@@ -10,7 +10,7 @@ class SloEvaluationTest(unittest.TestCase):
         result = evaluate(
             "checkout.duration",
             {"count": 2, "sum": 600, "max": None},
-            {"vajramesh.slo.name": "checkout-latency"},
+            {"resilienceops.slo.name": "checkout-latency"},
         )
 
         assert result is not None
@@ -25,7 +25,7 @@ class SloEvaluationTest(unittest.TestCase):
             evaluate(
                 "checkout.errors",
                 {"value": 1},
-                {"vajramesh.slo.name": "checkout-error-rate", "vajramesh.slo.requests": 0},
+                {"resilienceops.slo.name": "checkout-error-rate", "resilienceops.slo.requests": 0},
             )
         )
 

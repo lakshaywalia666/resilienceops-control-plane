@@ -9,9 +9,9 @@ M1 must replace synthetic incidents with real application telemetry. Deploying a
 
 ## Decision
 
-- Instrument the first VajraRange payment workload with OpenTelemetry Python SDK `1.44.0`.
+- Instrument the first ResilienceRange payment workload with OpenTelemetry Python SDK `1.44.0`.
 - Create nested spans for checkout, deployment, database, and SLO operations.
-- Convert only spans explicitly tagged with `vajramesh.event_type` into canonical events.
+- Convert only spans explicitly tagged with `resilienceops.event_type` into canonical events.
 - Preserve trace and span IDs, duration, service identity, evidence attributes, commit, and image fields.
 - Use a synchronous custom exporter only for this deterministic lab increment.
 - Restrict its egress to the control-plane service with Kubernetes NetworkPolicy.

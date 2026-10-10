@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://vajramesh.local/contracts/event.schema.json",
-  "title": "VajraMesh canonical event",
+  "$id": "https://resilienceops.local/contracts/event.schema.json",
+  "title": "ResilienceOps canonical event",
   "type": "object",
   "required": [
     "timestamp",

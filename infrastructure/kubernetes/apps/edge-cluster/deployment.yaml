@@ -2,17 +2,17 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: cluster-heartbeat
-  namespace: vajraedge
+  namespace: resilienceedge
 automountServiceAccountToken: false
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: cluster-heartbeat
-  namespace: vajraedge
+  namespace: resilienceedge
   labels:
     app.kubernetes.io/name: cluster-heartbeat
-    app.kubernetes.io/part-of: vajramesh
+    app.kubernetes.io/part-of: resilienceops
     app.kubernetes.io/component: logical-cluster
 spec:
   replicas: 1
@@ -23,9 +23,9 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: cluster-heartbeat
-        app.kubernetes.io/part-of: vajramesh
+        app.kubernetes.io/part-of: resilienceops
         app.kubernetes.io/component: logical-cluster
-        vajramesh.dev/logical-cluster: edge-lab
+        resilienceops.dev/logical-cluster: edge-lab
     spec:
       serviceAccountName: cluster-heartbeat
       automountServiceAccountToken: false
@@ -73,7 +73,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: cluster-heartbeat
-  namespace: vajraedge
+  namespace: resilienceedge
 spec:
   selector:
     app.kubernetes.io/name: cluster-heartbeat
@@ -87,7 +87,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: heartbeat-from-logical-cluster
-  namespace: vajraedge
+  namespace: resilienceedge
 spec:
   podSelector:
     matchLabels:

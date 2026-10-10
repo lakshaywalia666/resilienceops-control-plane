@@ -6,18 +6,18 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-$Kubeconfig = Join-Path $env:USERPROFILE '.vajramesh\kubeconfigs\gateway.yaml'
+$Kubeconfig = Join-Path $env:USERPROFILE '.resilienceops\kubeconfigs\gateway.yaml'
 
 function Get-HelmPath {
     $CommandInfo = Get-Command helm -ErrorAction SilentlyContinue
     if ($CommandInfo) {
         return $CommandInfo.Source
     }
-    $Bundled = Join-Path $env:USERPROFILE '.vajramesh\tools\helm\4.2.0\windows-amd64\helm.exe'
+    $Bundled = Join-Path $env:USERPROFILE '.resilienceops\tools\helm\4.2.0\windows-amd64\helm.exe'
     if (Test-Path -LiteralPath $Bundled) {
         return $Bundled
     }
-    throw 'Helm 4.2.0 was not found on PATH or in the VajraMesh tools directory.'
+    throw 'Helm 4.2.0 was not found on PATH or in the ResilienceOps tools directory.'
 }
 
 if (-not (Test-Path -LiteralPath $Kubeconfig)) {
@@ -36,7 +36,7 @@ function Invoke-BlastRadiusExperiment {
 
     & $PSCommandPath TestDigitalTwin | Out-Null
     $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
-    $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajramesh-system', 'port-forward', 'service/vajramesh-control-plane', '18080:8080')
+    $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'resilienceops-system', 'port-forward', 'service/resilienceops-control-plane', '18080:8080')
     $Forward = Start-Process -FilePath $Kubectl -ArgumentList $Arguments -WindowStyle Hidden -PassThru
     $OriginalReplicas = $null
     $Evaluation = $null
@@ -150,7 +150,7 @@ switch ($Command) {
     }
     'OpenDashboard' {
         $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
-        $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajramesh-system', 'port-forward', 'service/vajramesh-control-plane', '18080:8080')
+        $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'resilienceops-system', 'port-forward', 'service/resilienceops-control-plane', '18080:8080')
         $Forward = Start-Process -FilePath $Kubectl -ArgumentList $Arguments -WindowStyle Hidden -PassThru
         try {
             $Ready = $false
@@ -162,7 +162,7 @@ switch ($Command) {
                 } catch { Start-Sleep -Milliseconds 300 }
             }
             if (-not $Ready) { throw 'Operator dashboard port-forward did not become ready.' }
-            Write-Host 'Opening the private VajraMesh operator console at http://127.0.0.1:18080/'
+            Write-Host 'Opening the private ResilienceOps operator console at http://127.0.0.1:18080/'
             Start-Process 'http://127.0.0.1:18080/'
             Read-Host 'Press Enter to close the dashboard connection'
         } finally {
@@ -181,14 +181,14 @@ switch ($Command) {
     }
     'DeployControlPlane' {
         $Helm = Get-HelmPath
-        $Chart = Join-Path $ProjectRoot 'infrastructure\helm\vajramesh-control-plane'
-        & $Helm template vajramesh-control-plane $Chart --namespace vajramesh-system | `
+        $Chart = Join-Path $ProjectRoot 'infrastructure\helm\resilienceops-control-plane'
+        & $Helm template resilienceops-control-plane $Chart --namespace resilienceops-system | `
             & kubectl --kubeconfig $Kubeconfig apply -f -
         if ($LASTEXITCODE -eq 0) {
-            & kubectl --kubeconfig $Kubeconfig -n vajramesh-system rollout status deployment/vajramesh-opa --timeout=180s
+            & kubectl --kubeconfig $Kubeconfig -n resilienceops-system rollout status deployment/resilienceops-opa --timeout=180s
         }
         if ($LASTEXITCODE -eq 0) {
-            & kubectl --kubeconfig $Kubeconfig -n vajramesh-system rollout status deployment/control-plane --timeout=180s
+            & kubectl --kubeconfig $Kubeconfig -n resilienceops-system rollout status deployment/control-plane --timeout=180s
         }
     }
     'DeployEdgeCluster' {
@@ -197,11 +197,11 @@ switch ($Command) {
         $Manifest = Join-Path $ProjectRoot 'infrastructure\kubernetes\apps\edge-cluster\deployment.yaml'
         & kubectl --kubeconfig $Kubeconfig apply -f $Manifest
         if ($LASTEXITCODE -ne 0) { throw 'Logical-cluster heartbeat deployment failed.' }
-        & kubectl --kubeconfig $Kubeconfig -n vajraedge rollout status deployment/cluster-heartbeat --timeout=180s
+        & kubectl --kubeconfig $Kubeconfig -n resilienceedge rollout status deployment/cluster-heartbeat --timeout=180s
     }
     'TestControlPlane' {
         $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
-        $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajramesh-system', 'port-forward', 'service/vajramesh-control-plane', '18080:8080')
+        $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'resilienceops-system', 'port-forward', 'service/resilienceops-control-plane', '18080:8080')
         $Forward = Start-Process -FilePath $Kubectl -ArgumentList $Arguments -WindowStyle Hidden -PassThru
         try {
             $Ready = $false
@@ -234,7 +234,7 @@ switch ($Command) {
     }
     'TestDigitalTwin' {
         $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
-        $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajramesh-system', 'port-forward', 'service/vajramesh-control-plane', '18080:8080')
+        $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'resilienceops-system', 'port-forward', 'service/resilienceops-control-plane', '18080:8080')
         $Forward = Start-Process -FilePath $Kubectl -ArgumentList $Arguments -WindowStyle Hidden -PassThru
         try {
             $Ready = $false
@@ -274,27 +274,27 @@ switch ($Command) {
             $Topology = [ordered]@{
                 nodes = @(
                     (& $Node 'cluster:gateway-lab' 'cluster' 'gateway-lab' $null),
-                    (& $Node 'datastore:vajramesh-system:control-plane-sqlite' 'datastore' 'control-plane-sqlite' 'vajramesh-system'),
-                    (& $Node 'service:vajramesh-system:control-plane' 'service' 'control-plane' 'vajramesh-system'),
-                    (& $Node 'service:vajramesh-system:otel-adapter' 'service' 'otel-adapter' 'vajramesh-system'),
-                    (& $Node 'service:vajramesh-system:falco-adapter' 'service' 'falco-adapter' 'vajramesh-system'),
-                    (& $Node 'service:vajrarange:payment-service' 'service' 'payment-service' 'vajrarange'),
+                    (& $Node 'datastore:resilienceops-system:control-plane-sqlite' 'datastore' 'control-plane-sqlite' 'resilienceops-system'),
+                    (& $Node 'service:resilienceops-system:control-plane' 'service' 'control-plane' 'resilienceops-system'),
+                    (& $Node 'service:resilienceops-system:otel-adapter' 'service' 'otel-adapter' 'resilienceops-system'),
+                    (& $Node 'service:resilienceops-system:falco-adapter' 'service' 'falco-adapter' 'resilienceops-system'),
+                    (& $Node 'service:resiliencerange:payment-service' 'service' 'payment-service' 'resiliencerange'),
                     (& $Node 'journey:checkout' 'customer_journey' 'checkout' $null),
                     (& $Node 'cluster:edge-lab' 'cluster' 'edge-lab' $null 'edge-lab'),
-                    (& $Node 'service:vajraedge:cluster-heartbeat' 'service' 'cluster-heartbeat' 'vajraedge' 'edge-lab'),
+                    (& $Node 'service:resilienceedge:cluster-heartbeat' 'service' 'cluster-heartbeat' 'resilienceedge' 'edge-lab'),
                     (& $Node 'journey:edge-checkout' 'customer_journey' 'edge-checkout' $null 'edge-lab')
                 )
                 edges = @(
-                    (& $Edge 'service:vajramesh-system:control-plane' 'datastore:vajramesh-system:control-plane-sqlite' 'depends_on' 'target_to_source'),
-                    (& $Edge 'service:vajramesh-system:otel-adapter' 'service:vajramesh-system:control-plane' 'depends_on' 'target_to_source'),
-                    (& $Edge 'service:vajramesh-system:falco-adapter' 'service:vajramesh-system:control-plane' 'depends_on' 'target_to_source'),
-                    (& $Edge 'service:vajramesh-system:control-plane' 'cluster:gateway-lab' 'deployed_to' 'target_to_source'),
-                    (& $Edge 'service:vajrarange:payment-service' 'cluster:gateway-lab' 'deployed_to' 'target_to_source'),
-                    (& $Edge 'service:vajrarange:payment-service' 'service:vajramesh-system:otel-adapter' 'emits_to' 'none'),
-                    (& $Edge 'journey:checkout' 'service:vajrarange:payment-service' 'depends_on' 'target_to_source'),
+                    (& $Edge 'service:resilienceops-system:control-plane' 'datastore:resilienceops-system:control-plane-sqlite' 'depends_on' 'target_to_source'),
+                    (& $Edge 'service:resilienceops-system:otel-adapter' 'service:resilienceops-system:control-plane' 'depends_on' 'target_to_source'),
+                    (& $Edge 'service:resilienceops-system:falco-adapter' 'service:resilienceops-system:control-plane' 'depends_on' 'target_to_source'),
+                    (& $Edge 'service:resilienceops-system:control-plane' 'cluster:gateway-lab' 'deployed_to' 'target_to_source'),
+                    (& $Edge 'service:resiliencerange:payment-service' 'cluster:gateway-lab' 'deployed_to' 'target_to_source'),
+                    (& $Edge 'service:resiliencerange:payment-service' 'service:resilienceops-system:otel-adapter' 'emits_to' 'none'),
+                    (& $Edge 'journey:checkout' 'service:resiliencerange:payment-service' 'depends_on' 'target_to_source'),
                     (& $Edge 'cluster:edge-lab' 'cluster:gateway-lab' 'peered_with' 'none'),
-                    (& $Edge 'service:vajraedge:cluster-heartbeat' 'cluster:edge-lab' 'deployed_to' 'target_to_source'),
-                    (& $Edge 'journey:edge-checkout' 'service:vajraedge:cluster-heartbeat' 'depends_on' 'target_to_source')
+                    (& $Edge 'service:resilienceedge:cluster-heartbeat' 'cluster:edge-lab' 'deployed_to' 'target_to_source'),
+                    (& $Edge 'journey:edge-checkout' 'service:resilienceedge:cluster-heartbeat' 'depends_on' 'target_to_source')
                 )
             }
             $Ingestion = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:18080/api/v1/topology' `
@@ -303,10 +303,10 @@ switch ($Command) {
             $Radius = Invoke-RestMethod -Uri "http://127.0.0.1:18080/api/v1/topology/blast-radius?node_id=$Root&max_depth=2" -TimeoutSec 3
             $Affected = @($Radius.affected | ForEach-Object { $_.node.node_id })
             foreach ($Expected in @(
-                'service:vajramesh-system:control-plane',
-                'service:vajramesh-system:otel-adapter',
-                'service:vajramesh-system:falco-adapter',
-                'service:vajrarange:payment-service',
+                'service:resilienceops-system:control-plane',
+                'service:resilienceops-system:otel-adapter',
+                'service:resilienceops-system:falco-adapter',
+                'service:resiliencerange:payment-service',
                 'journey:checkout'
             )) {
                 if ($Affected -notcontains $Expected) {
@@ -330,21 +330,21 @@ switch ($Command) {
     }
     'TestBlastRadiusExperiment' {
         Invoke-BlastRadiusExperiment -Scenario 'payment_outage' `
-            -RootNode 'service:vajrarange:payment-service' `
-            -Namespace 'vajrarange' -DeploymentName 'payment-service' -ServiceName 'payment-service' `
+            -RootNode 'service:resiliencerange:payment-service' `
+            -Namespace 'resiliencerange' -DeploymentName 'payment-service' -ServiceName 'payment-service' `
             -ExpectedAffected @('journey:checkout') | ConvertTo-Json -Depth 5
     }
     'TestMultiClusterExperiment' {
         Invoke-BlastRadiusExperiment -Scenario 'edge_cluster_outage' `
             -RootNode 'cluster:edge-lab' `
-            -Namespace 'vajraedge' -DeploymentName 'cluster-heartbeat' -ServiceName 'cluster-heartbeat' `
-            -ExpectedAffected @('service:vajraedge:cluster-heartbeat', 'journey:edge-checkout') | ConvertTo-Json -Depth 5
+            -Namespace 'resilienceedge' -DeploymentName 'cluster-heartbeat' -ServiceName 'cluster-heartbeat' `
+            -ExpectedAffected @('service:resilienceedge:cluster-heartbeat', 'journey:edge-checkout') | ConvertTo-Json -Depth 5
     }
     'DeployOtelPipeline' {
         $Manifest = Join-Path $ProjectRoot 'infrastructure\kubernetes\apps\otel-pipeline\deployment.yaml'
         & kubectl --kubeconfig $Kubeconfig apply -f $Manifest
         if ($LASTEXITCODE -eq 0) {
-            & kubectl --kubeconfig $Kubeconfig -n vajramesh-system rollout status deployment/otel-adapter --timeout=180s
+            & kubectl --kubeconfig $Kubeconfig -n resilienceops-system rollout status deployment/otel-adapter --timeout=180s
         }
         if ($LASTEXITCODE -eq 0) {
             & kubectl --kubeconfig $Kubeconfig -n observability rollout status deployment/otel-collector --timeout=180s
@@ -352,16 +352,16 @@ switch ($Command) {
     }
     'DeployPayment' {
         $Manifest = Join-Path $ProjectRoot 'infrastructure\kubernetes\apps\payment-service\deployment.yaml'
-        & kubectl --kubeconfig $Kubeconfig -n vajrarange delete networkpolicy payment-to-control-plane --ignore-not-found
-        & kubectl --kubeconfig $Kubeconfig -n vajramesh-system delete networkpolicy control-plane-from-payment --ignore-not-found
+        & kubectl --kubeconfig $Kubeconfig -n resiliencerange delete networkpolicy payment-to-control-plane --ignore-not-found
+        & kubectl --kubeconfig $Kubeconfig -n resilienceops-system delete networkpolicy control-plane-from-payment --ignore-not-found
         & kubectl --kubeconfig $Kubeconfig apply -f $Manifest
         if ($LASTEXITCODE -eq 0) {
-            & kubectl --kubeconfig $Kubeconfig -n vajrarange rollout status deployment/payment-service --timeout=180s
+            & kubectl --kubeconfig $Kubeconfig -n resiliencerange rollout status deployment/payment-service --timeout=180s
         }
     }
     'TestWorkloadIdentity' {
         $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
-        $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajrarange', 'port-forward', 'service/payment-service', '18081:8081')
+        $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'resiliencerange', 'port-forward', 'service/payment-service', '18081:8081')
         $Forward = Start-Process -FilePath $Kubectl -ArgumentList $Arguments -WindowStyle Hidden -PassThru
         try {
             $Identity = $null
@@ -376,7 +376,7 @@ switch ($Command) {
             if (-not $Identity) {
                 throw 'Payment workload identity endpoint did not become ready.'
             }
-            $Expected = 'spiffe://vajramesh.local/ns/vajrarange/sa/payment-service'
+            $Expected = 'spiffe://resilienceops.local/ns/resiliencerange/sa/payment-service'
             if ($Identity.identity -ne $Expected -or $Identity.verified -ne $true -or $Identity.credential_exposed -ne $false) {
                 throw 'Payment workload identity response failed verification.'
             }
@@ -394,7 +394,7 @@ switch ($Command) {
     }
     'TestRuntimeSecurity' {
         $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
-        $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajramesh-system', 'port-forward', 'service/vajramesh-control-plane', '18080:8080')
+        $Arguments = @('--kubeconfig', $Kubeconfig, '-n', 'resilienceops-system', 'port-forward', 'service/resilienceops-control-plane', '18080:8080')
         $Forward = Start-Process -FilePath $Kubectl -ArgumentList $Arguments -WindowStyle Hidden -PassThru
         try {
             $Ready = $false
@@ -416,15 +416,15 @@ switch ($Command) {
                 $Existing = Invoke-RestMethod -Uri ("http://127.0.0.1:18080/api/v1/incidents/" + $Item.incident_id) -TimeoutSec 2
                 $BeforeEventIds += @($Existing.events | Select-Object -ExpandProperty event_id)
             }
-            $Probe = & kubectl --kubeconfig $Kubeconfig get pod -n vajrarange `
+            $Probe = & kubectl --kubeconfig $Kubeconfig get pod -n resiliencerange `
                 -l app.kubernetes.io/name=runtime-probe `
                 -o jsonpath='{.items[0].metadata.name}'
             if ($LASTEXITCODE -ne 0 -or -not $Probe) {
                 throw 'Runtime probe pod was not found.'
             }
-            $Decoy = & kubectl --kubeconfig $Kubeconfig exec -n vajrarange $Probe -- `
-                cat /var/run/vajrarange/decoy/credential
-            if ($LASTEXITCODE -ne 0 -or $Decoy -notlike 'VAJRAMESH_DECOY*') {
+            $Decoy = & kubectl --kubeconfig $Kubeconfig exec -n resiliencerange $Probe -- `
+                cat /var/run/resiliencerange/decoy/credential
+            if ($LASTEXITCODE -ne 0 -or $Decoy -notlike 'RESILIENCEOPS_DECOY*') {
                 throw 'The bounded decoy-file read failed.'
             }
             $Incident = $null
@@ -452,7 +452,7 @@ switch ($Command) {
                 throw 'Timed out waiting for identity-verified Falco evidence.'
             }
             $Event = $VerifiedEvent
-            $ExpectedIdentity = 'spiffe://vajramesh.local/ns/vajrarange/sa/runtime-probe'
+            $ExpectedIdentity = 'spiffe://resilienceops.local/ns/resiliencerange/sa/runtime-probe'
             if ($Event.workload_identity -ne $ExpectedIdentity) {
                 throw "Unexpected runtime workload identity: $($Event.workload_identity)"
             }
@@ -477,8 +477,8 @@ switch ($Command) {
     }
     'TestHealthySlo' {
         $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
-        $PaymentArguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajrarange', 'port-forward', 'service/payment-service', '18081:8081')
-        $ControlArguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajramesh-system', 'port-forward', 'service/vajramesh-control-plane', '18080:8080')
+        $PaymentArguments = @('--kubeconfig', $Kubeconfig, '-n', 'resiliencerange', 'port-forward', 'service/payment-service', '18081:8081')
+        $ControlArguments = @('--kubeconfig', $Kubeconfig, '-n', 'resilienceops-system', 'port-forward', 'service/resilienceops-control-plane', '18080:8080')
         $PaymentForward = Start-Process -FilePath $Kubectl -ArgumentList $PaymentArguments -WindowStyle Hidden -PassThru
         $ControlForward = Start-Process -FilePath $Kubectl -ArgumentList $ControlArguments -WindowStyle Hidden -PassThru
         try {
@@ -522,8 +522,8 @@ switch ($Command) {
     }
     'TestPaymentIncident' {
         $Kubectl = (Get-Command kubectl -ErrorAction Stop).Source
-        $PaymentArguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajrarange', 'port-forward', 'service/payment-service', '18081:8081')
-        $ControlArguments = @('--kubeconfig', $Kubeconfig, '-n', 'vajramesh-system', 'port-forward', 'service/vajramesh-control-plane', '18080:8080')
+        $PaymentArguments = @('--kubeconfig', $Kubeconfig, '-n', 'resiliencerange', 'port-forward', 'service/payment-service', '18081:8081')
+        $ControlArguments = @('--kubeconfig', $Kubeconfig, '-n', 'resilienceops-system', 'port-forward', 'service/resilienceops-control-plane', '18080:8080')
         $PaymentForward = Start-Process -FilePath $Kubectl -ArgumentList $PaymentArguments -WindowStyle Hidden -PassThru
         $ControlForward = Start-Process -FilePath $Kubectl -ArgumentList $ControlArguments -WindowStyle Hidden -PassThru
         try {
@@ -585,7 +585,7 @@ switch ($Command) {
             $RemediationBody = [ordered]@{
                 agent = 'remediation-agent'
                 requested_action = 'gitops_rollback'
-                target = 'vajrarange/payment-service'
+                target = 'resiliencerange/payment-service'
                 target_revision = 'last-known-good'
                 evidence = @($Incident.hypotheses[0].evidence)
                 confidence = $Incident.hypotheses[0].score

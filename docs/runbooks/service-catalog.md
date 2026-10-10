@@ -3,7 +3,7 @@
 ## Scope
 
 The catalog stores bounded service metadata and computes readiness scorecards
-from existing VajraMesh evidence. Registration does not create repositories,
+from existing ResilienceOps evidence. Registration does not create repositories,
 clusters, namespaces, databases, cloud resources, credentials, or deployments.
 
 ## Register service metadata

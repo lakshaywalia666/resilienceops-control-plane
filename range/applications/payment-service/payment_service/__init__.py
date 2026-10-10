@@ -1,1 +1,1 @@
-"""Instrumented VajraRange payment workload."""
+"""Instrumented ResilienceRange payment workload."""

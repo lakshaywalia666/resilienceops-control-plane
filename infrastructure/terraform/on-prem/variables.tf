@@ -18,7 +18,7 @@ variable "ssh_user" {
 
 variable "node_name" {
   type    = string
-  default = "vajramesh-on-prem"
+  default = "resilienceops-on-prem"
   validation {
     condition     = can(regex("^[a-z0-9][a-z0-9-]{0,62}$", var.node_name))
     error_message = "node_name must be a valid lowercase DNS label."

@@ -1,7 +1,7 @@
 locals {
-  name = "vajramesh-${var.environment}"
+  name = "resilienceops-${var.environment}"
   labels = {
-    project     = "vajramesh"
+    project     = "resilienceops"
     owner       = replace(lower(var.owner), "_", "-")
     environment = replace(lower(var.environment), "_", "-")
     expires_at  = replace(var.expires_at, "-", "_")
@@ -36,7 +36,7 @@ resource "google_compute_firewall" "ssh" {
   priority  = 1000
 
   source_ranges = [var.allowed_ssh_cidr]
-  target_tags   = ["vajramesh-node"]
+  target_tags   = ["resilienceops-node"]
 
   allow {
     protocol = "tcp"
@@ -48,7 +48,7 @@ resource "google_compute_instance" "node" {
   name         = local.name
   machine_type = var.machine_type
   zone         = var.zone
-  tags         = ["vajramesh-node"]
+  tags         = ["resilienceops-node"]
   labels       = local.labels
 
   boot_disk {

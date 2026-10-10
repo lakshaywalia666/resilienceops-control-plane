@@ -1,8 +1,8 @@
-I’m excited to share VajraMesh — an autonomous resilience, security, GitOps, and internal developer platform designed for resource-constrained, multi-cloud environments.
+I’m excited to share ResilienceOps — an autonomous resilience, security, GitOps, and internal developer platform designed for resource-constrained, multi-cloud environments.
 
 Modern infrastructure teams often operate observability, incident response, runtime security, identity, GitOps, supply-chain verification, and developer tooling as disconnected systems.
 
-VajraMesh explores what happens when those capabilities share one evidence-driven control plane.
+ResilienceOps explores what happens when those capabilities share one evidence-driven control plane.
 
 Its operational workflow is:
 
@@ -12,7 +12,7 @@ A key design principle is:
 
 Recommendation is not authorization.
 
-VajraMesh does not allow an automated assistant, retrieved document, or operational agent to execute arbitrary shell commands or directly modify Kubernetes.
+ResilienceOps does not allow an automated assistant, retrieved document, or operational agent to execute arbitrary shell commands or directly modify Kubernetes.
 
 Every proposed remediation must pass:
 
@@ -57,8 +57,8 @@ Current verified results:
 
 Run it locally:
 
-git clone https://github.com/lakshaywalia666/VajraMesh.git
-cd VajraMesh
+git clone https://github.com/lakshaywalia666/resilienceops-control-plane.git
+cd ResilienceOps
 ./scripts/local.sh start
 
 Windows PowerShell:
@@ -68,7 +68,7 @@ Windows PowerShell:
 This project has taught me a great deal about designing automation that remains explainable, budget-aware, reversible, and accountable.
 
 Repository:
-https://github.com/lakshaywalia666/VajraMesh
+https://github.com/lakshaywalia666/resilienceops-control-plane
 
 I would appreciate feedback from engineers working in platform engineering, SRE, Kubernetes security, GitOps, cloud resilience, and internal developer platforms.
 

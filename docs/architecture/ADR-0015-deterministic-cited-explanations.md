@@ -13,7 +13,7 @@ instructions.
 
 ## Decision
 
-VajraMesh 1.0.0 builds explanations only from bounded excerpts selected by the
+ResilienceOps 1.0.0 builds explanations only from bounded excerpts selected by the
 deterministic ranker. Every claim carries one stable section citation and must
 be a substring of its cited evidence. Retrieved sections matching bounded
 instruction-override, direct-execution, credential-exfiltration, or

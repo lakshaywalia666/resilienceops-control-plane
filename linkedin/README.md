@@ -1,4 +1,4 @@
-# VajraMesh LinkedIn launch package
+# ResilienceOps LinkedIn launch package
 
 Use `post.txt` as the final LinkedIn caption after confirming the GitHub repository is public. The visuals are copies of the same verified evidence used by the project README; no mock cloud deployment is presented as live.
 
@@ -13,7 +13,7 @@ The matching SVG files are retained as lossless source assets; use the PNG versi
 
 Before posting:
 
-- confirm `https://github.com/lakshaywalia666/VajraMesh` opens in a signed-out browser;
+- confirm `https://github.com/lakshaywalia666/resilienceops-control-plane` opens in a signed-out browser;
 - attach the four images in the order above;
 - paste `post.txt` without changing the verified measurements;
 - attach the supplied PNG files directly or use LinkedIn’s document/carousel option;

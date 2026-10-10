@@ -23,5 +23,5 @@ $PythonCommand = if (Test-Path -LiteralPath $VirtualEnvPython) {
 if ($Command -eq 'test') {
     & $PythonCommand -m unittest discover -s tests -v
 } else {
-    & $PythonCommand -m vajramesh $Command
+    & $PythonCommand -m resilienceops $Command
 }

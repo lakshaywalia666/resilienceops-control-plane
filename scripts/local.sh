@@ -17,11 +17,11 @@ case "$command_name" in
     export SOURCE_REVISION="$(git -C "$repo_root" rev-parse --short HEAD 2>/dev/null || printf local)"
     "${compose[@]}" up --build --detach --wait
     curl --fail --silent --show-error http://127.0.0.1:8080/health
-    printf '\nVajraMesh is ready: http://127.0.0.1:8080/\n'
+    printf '\nResilienceOps is ready: http://127.0.0.1:8080/\n'
     ;;
   stop)
     "${compose[@]}" down
-    echo "VajraMesh stopped. Persistent data was retained."
+    echo "ResilienceOps stopped. Persistent data was retained."
     ;;
   restart)
     "${compose[@]}" down

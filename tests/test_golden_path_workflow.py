@@ -5,9 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vajramesh.golden_path_policy import evaluate_golden_path
-from vajramesh.service import VajraMeshService
-from vajramesh.store import Store
+from resilienceops.golden_path_policy import evaluate_golden_path
+from resilienceops.service import ResilienceOpsService
+from resilienceops.store import Store
 
 
 def request(namespace: str = "commerce") -> dict:
@@ -25,7 +25,7 @@ def request(namespace: str = "commerce") -> dict:
 class GoldenPathWorkflowTest(unittest.TestCase):
     def setUp(self) -> None:
         self.store = Store(":memory:")
-        self.service = VajraMeshService(self.store)
+        self.service = ResilienceOpsService(self.store)
 
     def tearDown(self) -> None:
         self.store.close()

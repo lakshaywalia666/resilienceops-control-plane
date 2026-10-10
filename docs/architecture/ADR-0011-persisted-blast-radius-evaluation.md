@@ -9,7 +9,7 @@ Accepted
 A deterministic topology traversal is useful only if its predictions can be
 compared with controlled observations. Sending a caller-supplied prediction
 would weaken the evidence because a test client could submit the answer it
-expects. The first experiment must also remain inside VajraRange and must not
+expects. The first experiment must also remain inside ResilienceRange and must not
 leave the payment workload unavailable after an error.
 
 ## Decision
@@ -25,7 +25,7 @@ leave the payment workload unavailable after an error.
 4. Each evaluation is an immutable row containing predicted and observed sets,
    true positives, false positives, false negatives, Jaccard accuracy,
    precision, recall, F1, exact-match status, and timestamps.
-5. The controlled payment experiment scales only the isolated VajraRange
+5. The controlled payment experiment scales only the isolated ResilienceRange
    deployment to zero, confirms zero ready replicas and zero ready service
    endpoints, records checkout as observed impact, and restores the original
    replica count in a `finally` cleanup path.

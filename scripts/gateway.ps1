@@ -8,7 +8,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-$KeyPath = Join-Path $env:USERPROFILE '.ssh\vajramesh_gateway_ed25519'
+$KeyPath = Join-Path $env:USERPROFILE '.ssh\resilienceops_gateway_ed25519'
 $Target = "${User}@${HostAddress}"
 $SshOptions = @(
     '-i', $KeyPath,
@@ -34,11 +34,11 @@ function Invoke-RemoteScript {
     $payload = [Convert]::ToBase64String($bytes)
 
     if ($Sudo) {
-        $CredentialFile = Join-Path $env:USERPROFILE '.vajramesh\secrets\gateway-lw-password.clixml'
+        $CredentialFile = Join-Path $env:USERPROFILE '.resilienceops\secrets\gateway-lw-password.clixml'
         if (-not (Test-Path -LiteralPath $CredentialFile)) {
             throw "DPAPI gateway credential not found: $CredentialFile"
         }
-        $RemotePath = "/tmp/vajramesh-$([System.IO.Path]::GetFileName($Path))"
+        $RemotePath = "/tmp/resilienceops-$([System.IO.Path]::GetFileName($Path))"
         & ssh @SshOptions $Target "umask 077; printf %s $payload | base64 -d > $RemotePath"
         if ($LASTEXITCODE -ne 0) {
             throw "Failed to stage remote script with exit code $LASTEXITCODE"
@@ -79,8 +79,8 @@ switch ($Command) {
         Invoke-RemoteScript -Path (Join-Path $ProjectRoot 'infrastructure\gateway\verify-k3s.sh') -Sudo
     }
     'FetchKubeconfig' {
-        $CredentialFile = Join-Path $env:USERPROFILE '.vajramesh\secrets\gateway-lw-password.clixml'
-        $KubeconfigDirectory = Join-Path $env:USERPROFILE '.vajramesh\kubeconfigs'
+        $CredentialFile = Join-Path $env:USERPROFILE '.resilienceops\secrets\gateway-lw-password.clixml'
+        $KubeconfigDirectory = Join-Path $env:USERPROFILE '.resilienceops\kubeconfigs'
         $KubeconfigFile = Join-Path $KubeconfigDirectory 'gateway.yaml'
         if (-not (Test-Path -LiteralPath $CredentialFile)) {
             throw "DPAPI gateway credential not found: $CredentialFile"

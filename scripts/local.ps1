@@ -37,10 +37,10 @@ switch ($Command) {
             if (-not $env:SOURCE_REVISION) { $env:SOURCE_REVISION = "local" }
             Invoke-Compose up --build --detach --wait
             Invoke-RestMethod -Uri "http://127.0.0.1:8080/health" -TimeoutSec 10 | ConvertTo-Json -Depth 5
-            Write-Host "VajraMesh is ready: http://127.0.0.1:8080/"
+            Write-Host "ResilienceOps is ready: http://127.0.0.1:8080/"
         } finally { Pop-Location }
     }
-    "Stop" { Invoke-Compose down; Write-Host "VajraMesh stopped. Persistent data was retained." }
+    "Stop" { Invoke-Compose down; Write-Host "ResilienceOps stopped. Persistent data was retained." }
     "Restart" { Invoke-Compose down; & $PSCommandPath -Command Start }
     "Status" {
         Invoke-Compose ps

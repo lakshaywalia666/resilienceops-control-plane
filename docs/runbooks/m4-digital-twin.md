@@ -62,7 +62,7 @@ payment deployment directly from its reviewed manifest.
 
 ## Deploy and measure the second logical cluster
 
-The `vajraedge` namespace is a resource-capped logical failure domain on the
+The `resilienceedge` namespace is a resource-capped logical failure domain on the
 same physical gateway. It does not provide hardware or site redundancy.
 
 ```powershell
@@ -80,8 +80,8 @@ before returning.
 Inspect the logical-cluster budget and recovery:
 
 ```powershell
-kubectl --kubeconfig "$env:USERPROFILE\.vajramesh\kubeconfigs\gateway.yaml" `
-  -n vajraedge get resourcequota,limitrange,networkpolicy,deployment,pod,endpointslice
+kubectl --kubeconfig "$env:USERPROFILE\.resilienceops\kubeconfigs\gateway.yaml" `
+  -n resilienceedge get resourcequota,limitrange,networkpolicy,deployment,pod,endpointslice
 ```
 
 ## Verification boundary

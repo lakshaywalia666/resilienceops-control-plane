@@ -9,17 +9,17 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from vajramesh.api import make_handler
-from vajramesh.retrieval import RunbookIndex
-from vajramesh.service import VajraMeshService
-from vajramesh.store import Store
+from resilienceops.api import make_handler
+from resilienceops.retrieval import RunbookIndex
+from resilienceops.service import ResilienceOpsService
+from resilienceops.store import Store
 
 
 class ApiTest(unittest.TestCase):
     def setUp(self) -> None:
         self.store = Store(":memory:")
         runbooks = Path(__file__).parents[1] / "docs" / "runbooks"
-        self.service = VajraMeshService(
+        self.service = ResilienceOpsService(
             self.store, knowledge=RunbookIndex.from_directory(runbooks)
         )
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.service))
@@ -171,8 +171,8 @@ class ApiTest(unittest.TestCase):
                 "tier": 1,
                 "data_classification": "confidential",
                 "cluster": "gateway-lab",
-                "namespace": "vajrarange",
-                "repository": "https://github.com/lakshaywalia666/VajraMesh",
+                "namespace": "resiliencerange",
+                "repository": "https://github.com/lakshaywalia666/resilienceops-control-plane",
                 "runbook": "docs/runbooks/m3-identity-runtime-evidence.md",
                 "slo_target": 99.9,
             },
@@ -251,7 +251,7 @@ class ApiTest(unittest.TestCase):
         self.assertEqual("DENY", headers["X-Frame-Options"])
         self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
         self.assertIn("connect-src 'self'", headers["Content-Security-Policy"])
-        self.assertIn("VajraMesh Operator Console", body)
+        self.assertIn("ResilienceOps Operator Console", body)
         self.assertIn("/api/v1/system/summary", body)
         self.assertIn("/api/v1/knowledge/explain", body)
         self.assertIn("/api/v1/catalog/services", body)

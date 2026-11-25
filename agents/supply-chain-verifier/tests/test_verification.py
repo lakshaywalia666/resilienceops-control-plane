@@ -97,6 +97,23 @@ class SupplyChainVerificationTests(unittest.TestCase):
         self.assertTrue(event["attributes"]["signature_verified"])
         self.assertTrue(event["attributes"]["sbom_verified"])
 
+    def test_pre_rebrand_evidence_type_remains_supported(self) -> None:
+        self.value["evidenceType"] = "https://vajramesh.dev/evidence/supply-chain/v1"
+        self._write_attestation()
+
+        event = self._verify()
+
+        self.assertEqual(event["event_type"], "deployment.attested")
+        self.assertTrue(event["attributes"]["signature_verified"])
+
+    def test_unsupported_evidence_type_fails_closed(self) -> None:
+        for evidence_type in ("https://example.com/evidence/supply-chain/v1", []):
+            with self.subTest(evidence_type=evidence_type):
+                self.value["evidenceType"] = evidence_type
+                self._write_attestation()
+                with self.assertRaisesRegex(VerificationError, "unsupported evidenceType"):
+                    self._verify()
+
     def test_tampered_sbom_fails_closed(self) -> None:
         self.sbom.write_text("{}", encoding="utf-8")
         with self.assertRaisesRegex(VerificationError, "SBOM digest"):

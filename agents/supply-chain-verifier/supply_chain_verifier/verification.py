@@ -12,6 +12,10 @@ from typing import Any, Callable
 SHA256_DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 SHA256_HEX = re.compile(r"^[0-9a-f]{64}$")
 GIT_COMMIT = re.compile(r"^[0-9a-f]{40}$")
+EVIDENCE_TYPES = (
+    "https://resilienceops.dev/evidence/supply-chain/v1",
+    "https://vajramesh.dev/evidence/supply-chain/v1",
+)
 
 
 class VerificationError(ValueError):
@@ -65,7 +69,7 @@ def _required_string(value: dict[str, Any], key: str) -> str:
 def _validate_attestation(attestation: dict[str, Any], sbom_path: Path) -> None:
     if attestation.get("schemaVersion") != "1.0":
         raise VerificationError("unsupported evidence schemaVersion")
-    if attestation.get("evidenceType") != "https://resilienceops.dev/evidence/supply-chain/v1":
+    if attestation.get("evidenceType") not in EVIDENCE_TYPES:
         raise VerificationError("unsupported evidenceType")
     try:
         datetime.fromisoformat(_required_string(attestation, "generatedAt").replace("Z", "+00:00"))

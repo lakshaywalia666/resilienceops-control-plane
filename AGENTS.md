@@ -4,6 +4,10 @@
 
 Build one secure, measurable vertical path at a time. Prefer a working small system over a manifest containing inactive infrastructure.
 
+## Workspace
+
+Keep project changes and project artifacts within the current repository checkout.
+
 ## Safety invariants
 
 - AI recommendations never execute shell or Kubernetes commands directly.

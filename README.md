@@ -35,7 +35,7 @@ Requirements: Git and Docker Desktop or Docker Engine with Compose v2.
 
 ```bash
 git clone https://github.com/lakshaywalia666/resilienceops-control-plane.git
-cd ResilienceOps
+cd resilienceops-control-plane
 ./scripts/local.sh start
 ```
 
@@ -43,7 +43,7 @@ Windows PowerShell:
 
 ```powershell
 git clone https://github.com/lakshaywalia666/resilienceops-control-plane.git
-Set-Location ResilienceOps
+Set-Location resilienceops-control-plane
 ./scripts/local.ps1 Start
 ```
 
